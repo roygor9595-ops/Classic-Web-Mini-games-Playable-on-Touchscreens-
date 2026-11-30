@@ -1,0 +1,6 @@
+{
+  "name": "微距猜圖室 — 圖片局部放大猜謎遊戲",
+  "description": "一款將圖片分割為局部網格、支援單格點開顯微放大與多層提示的互動猜圖遊戲，可自由上傳圖片、自訂答案與關卡規則。",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
