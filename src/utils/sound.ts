@@ -102,6 +102,11 @@ class SoundEngine {
     this.tone(587.33, 0.1, 'triangle', 0.07, 0);
     this.tone(880, 0.16, 'triangle', 0.08, 0.07);
   }
+
+  playIntervalChime() {
+    this.tone(783.99, 0.14, 'triangle', 0.075, 0);
+    this.tone(1046.5, 0.22, 'sine', 0.075, 0.11);
+  }
 }
 
 export const soundEngine = new SoundEngine();

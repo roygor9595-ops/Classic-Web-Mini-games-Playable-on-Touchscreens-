@@ -99,3 +99,18 @@ export interface PlayHistoryRecord {
   teamName?: string;
   playedAt: number;
 }
+
+export interface RoundArchiveRecord {
+  id: string;
+  fileName: string;
+  totalScore: number;
+  wonCount: number;
+  totalImages: number;
+  totalElapsedSeconds: number;
+  totalReveals: number;
+  totalHints: number;
+  teamStandings?: { name: string; score: number; wins: number }[];
+  results: SessionImageResult[];
+  endedAt: number;
+}
+

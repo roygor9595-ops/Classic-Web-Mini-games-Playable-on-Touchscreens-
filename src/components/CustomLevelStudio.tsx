@@ -291,15 +291,15 @@ export function CustomLevelStudio({
   const totalCells = rules.gridSize * rules.gridSize;
 
   return (
-    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#E5DFD3]">
+    <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 space-y-6 text-[#1D1D1F] dark:text-[#F5F5F7]">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-black/8 dark:border-white/10">
         <div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#14452F] tracking-tight">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#1D1D1F] dark:text-[#F5F5F7] tracking-tight">
             {isEditingCustom
               ? t('編輯自訂關卡', 'Edit Custom Puzzle')
               : t('自訂關卡與批量導入工坊', 'Puzzle Studio & Batch Importer')}
           </h1>
-          <p className="text-sm text-[#5C605C] mt-1">
+          <p className="text-sm text-[#6E6E73] dark:text-[#A1A1A6] mt-1">
             {t(
               '支援單題設定與一次批量導入多張圖片／PDF（JPG、PNG、JFIF、WebP、PDF），答案留空將自動採用圖片檔名。',
               'Create individual puzzles or batch-import multiple images/PDFs (JPG, PNG, JFIF, WebP, PDF). Blank answers default to the filename.'
@@ -309,14 +309,14 @@ export function CustomLevelStudio({
 
         <div className="flex items-center gap-3 self-start md:self-auto">
           {!isEditingCustom && (
-            <div className="flex items-center gap-1 p-1 bg-[#EAE4D8] rounded-lg">
+            <div className="apple-glass-subtle flex items-center gap-1 p-1 rounded-xl border border-black/8 dark:border-white/12">
               <button
                 type="button"
                 onClick={() => setStudioMode('single')}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer transition-colors whitespace-nowrap ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-colors whitespace-nowrap ${
                   studioMode === 'single'
-                    ? 'bg-white text-[#14452F] shadow-xs'
-                    : 'text-[#5C605C] hover:text-[#14452F]'
+                    ? 'bg-white dark:bg-white/20 text-[#1D1D1F] dark:text-white shadow-xs'
+                    : 'text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white'
                 }`}
               >
                 {t('單題精細製作', 'Single Puzzle')}
@@ -324,10 +324,10 @@ export function CustomLevelStudio({
               <button
                 type="button"
                 onClick={() => setStudioMode('batch')}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer transition-colors whitespace-nowrap flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-colors whitespace-nowrap flex items-center gap-1.5 ${
                   studioMode === 'batch'
-                    ? 'bg-white text-[#14452F] shadow-xs'
-                    : 'text-[#5C605C] hover:text-[#14452F]'
+                    ? 'bg-white dark:bg-white/20 text-[#1D1D1F] dark:text-white shadow-xs'
+                    : 'text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white'
                 }`}
               >
                 <FolderPlus className="w-3.5 h-3.5" />
@@ -339,7 +339,7 @@ export function CustomLevelStudio({
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-2 text-xs font-medium rounded-lg border border-[#DCD5C7] bg-white hover:bg-[#FAF8F4] text-[#1A1D1B] cursor-pointer"
+            className="apple-glass px-4 py-2 text-xs font-medium rounded-xl border border-black/10 dark:border-white/15 hover:bg-white/90 dark:hover:bg-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] cursor-pointer transition-colors"
           >
             {t('返回', 'Back')}
           </button>
@@ -349,13 +349,13 @@ export function CustomLevelStudio({
       {studioMode === 'batch' ? (
         /* BATCH IMPORT WORKFLOW */
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-6 items-start">
-          <div className="bg-white rounded-xl border border-[#E5DFD3] p-5 space-y-4">
+          <div className="apple-glass rounded-3xl border p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-semibold text-[#14452F]">
+                <h2 className="text-sm font-semibold text-[#14452F] dark:text-[#6EE7B7]">
                   {t('1. 一次選取或拖曳多張圖片／PDF', '1. Select or Drop Multiple Images / PDFs')}
                 </h2>
-                <p className="text-xs text-[#5C605C] mt-0.5">
+                <p className="text-xs text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5">
                   {t(
                     '每張檔案會自動以「檔名」填入答案，若將答案欄位清空也會自動使用原圖片名稱。',
                     'Filenames are pre-filled as answers. Leaving an answer blank also falls back to the filename.'
@@ -366,7 +366,7 @@ export function CustomLevelStudio({
                 <select
                   value={batchCategory}
                   onChange={(e) => setBatchCategory(e.target.value)}
-                  className="px-2.5 py-1.5 text-xs rounded-lg border border-[#DCD5C7] bg-[#FAF8F4]"
+                  className="apple-glass-subtle px-2.5 py-1.5 text-xs rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7]"
                 >
                   {CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -378,7 +378,7 @@ export function CustomLevelStudio({
                 <button
                   type="button"
                   onClick={() => batchFileInputRef.current?.click()}
-                  className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#14452F] text-white hover:bg-[#0E3322] flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-[#14452F] text-white hover:bg-[#0E3322] flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   {t('選擇多個檔案', 'Choose Files')}
@@ -407,14 +407,14 @@ export function CustomLevelStudio({
               onDragLeave={() => setIsDraggingFile(false)}
               onDrop={handleDrop}
               onClick={() => batchFileInputRef.current?.click()}
-              className={`rounded-xl border-2 border-dashed p-6 text-center cursor-pointer transition-colors ${
+              className={`rounded-2xl border-2 border-dashed p-6 text-center cursor-pointer transition-colors ${
                 isDraggingFile
-                  ? 'border-[#B91C1C] bg-[#B91C1C]/5'
-                  : 'border-[#D4CFC4] bg-[#FAF8F4] hover:border-[#14452F]'
+                  ? 'border-[#B91C1C] bg-[#B91C1C]/8'
+                  : 'apple-glass-subtle border-black/15 dark:border-white/20 hover:border-[#14452F] dark:hover:border-[#6EE7B7]'
               }`}
             >
-              <FolderPlus className="w-8 h-8 text-[#5C605C] mx-auto mb-2" />
-              <p className="text-sm font-semibold text-[#1A1D1B]">
+              <FolderPlus className="w-8 h-8 text-[#6E6E73] dark:text-[#A1A1A6] mx-auto mb-2" />
+              <p className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                 {isProcessingBatch
                   ? t('正在批量解析並壓縮檔案…', 'Processing & optimizing files…')
                   : t(
@@ -422,7 +422,7 @@ export function CustomLevelStudio({
                       'Click to select multiple files, or drag & drop images/PDFs here'
                     )}
               </p>
-              <p className="text-xs text-[#5C605C] mt-1">
+              <p className="text-xs text-[#6E6E73] dark:text-[#A1A1A6] mt-1">
                 {t(
                   '支援 JPG、PNG、JFIF、WebP、GIF、BMP、SVG 與 PDF（取第 1 頁）',
                   'Supports JPG, PNG, JFIF, WebP, GIF, BMP, SVG & PDF (page 1)'
@@ -431,21 +431,21 @@ export function CustomLevelStudio({
             </div>
 
             {uploadError && (
-              <p className="text-xs text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 rounded-lg">
+              <p className="text-xs text-[#B91C1C] dark:text-[#FCA5A5] bg-[#FEF2F2]/85 dark:bg-[#7F1D1D]/45 border border-[#FECACA] dark:border-[#F87171]/35 px-3 py-2 rounded-xl">
                 {uploadError}
               </p>
             )}
 
             {batchItems.length > 0 && (
               <div className="space-y-2.5 pt-2">
-                <div className="flex items-center justify-between text-xs text-[#5C605C]">
+                <div className="flex items-center justify-between text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
                   <span className="font-mono-num">
                     {t(`待匯入清單：共 ${batchItems.length} 題`, `Import Queue: ${batchItems.length} item(s)`)}
                   </span>
                   <button
                     type="button"
                     onClick={() => setBatchItems([])}
-                    className="text-[#B91C1C] hover:underline cursor-pointer"
+                    className="text-[#B91C1C] dark:text-[#FF6961] hover:underline cursor-pointer"
                   >
                     {t('清空清單', 'Clear All')}
                   </button>
@@ -455,9 +455,9 @@ export function CustomLevelStudio({
                   {batchItems.map((item, idx) => (
                     <div
                       key={item.id}
-                      className="rounded-lg border border-[#E5DFD3] bg-[#FAF8F4] p-3 flex flex-col sm:flex-row items-start sm:items-center gap-3.5"
+                      className="apple-glass-subtle rounded-2xl border border-black/8 dark:border-white/12 p-3 flex flex-col sm:flex-row items-start sm:items-center gap-3.5"
                     >
-                      <div className="w-44 h-32 rounded-lg overflow-hidden bg-[#0F2B1E] border border-[#24563E] shrink-0 flex items-center justify-center relative">
+                      <div className="w-44 h-32 rounded-xl overflow-hidden bg-[#0F2B1E]/90 border border-white/15 shrink-0 flex items-center justify-center relative">
                         <img
                           src={item.imageUrl}
                           alt={item.fileNameBase}
@@ -467,14 +467,14 @@ export function CustomLevelStudio({
                               : 'w-full h-full object-cover'
                           }
                         />
-                        <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/70 text-[10px] font-mono-num text-[#FAF8F4]">
+                        <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded-md bg-black/65 backdrop-blur-md text-[10px] font-mono-num text-white">
                           {item.width}×{item.height}
                         </span>
                       </div>
 
                       <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
                         <div>
-                          <label className="block text-[10px] text-[#5C605C] mb-0.5">
+                          <label className="block text-[10px] text-[#6E6E73] dark:text-[#A1A1A6] mb-0.5">
                             {t(`第 ${idx + 1} 題名稱`, `Puzzle #${idx + 1} Title`)}
                           </label>
                           <input
@@ -488,11 +488,11 @@ export function CustomLevelStudio({
                               )
                             }
                             placeholder={item.fileNameBase}
-                            className="w-full px-2.5 py-1.5 text-xs rounded border border-[#DCD5C7] bg-white"
+                            className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-black/10 dark:border-white/15 bg-white/75 dark:bg-black/30 text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:border-[#B91C1C]"
                           />
                         </div>
                         <div>
-                          <label className="block text-[10px] text-[#5C605C] mb-0.5">
+                          <label className="block text-[10px] text-[#6E6E73] dark:text-[#A1A1A6] mb-0.5">
                             {t(
                               `答案（留空將用「${item.fileNameBase}」）`,
                               `Answer (blank uses "${item.fileNameBase}")`
@@ -509,7 +509,7 @@ export function CustomLevelStudio({
                               )
                             }
                             placeholder={item.fileNameBase}
-                            className="w-full px-2.5 py-1.5 text-xs rounded border border-[#DCD5C7] bg-white"
+                            className="w-full px-2.5 py-1.5 text-xs rounded-xl border border-black/10 dark:border-white/15 bg-white/75 dark:bg-black/30 text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:border-[#B91C1C]"
                           />
                         </div>
                       </div>
@@ -520,7 +520,7 @@ export function CustomLevelStudio({
                           setBatchItems((prev) => prev.filter((it) => it.id !== item.id))
                         }
                         aria-label={t(`移除 ${item.fileNameBase}`, `Remove ${item.fileNameBase}`)}
-                        className="p-1.5 text-[#B91C1C] hover:bg-[#FEF2F2] rounded cursor-pointer shrink-0 self-end sm:self-center"
+                        className="p-1.5 text-[#DC2626] dark:text-[#F87171] hover:bg-[#FEF2F2] dark:hover:bg-[#7F1D1D]/40 rounded-xl cursor-pointer shrink-0 self-end sm:self-center transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -532,27 +532,27 @@ export function CustomLevelStudio({
           </div>
 
           {/* Shared Batch Rules Panel */}
-          <div className="bg-white rounded-xl border border-[#E5DFD3] p-5 space-y-4">
-            <h2 className="text-sm font-semibold text-[#14452F] flex items-center gap-1.5">
-              <Sliders className="w-4 h-4 text-[#B91C1C]" />
+          <div className="apple-glass rounded-3xl border p-5 space-y-4">
+            <h2 className="text-sm font-semibold text-[#14452F] dark:text-[#6EE7B7] flex items-center gap-1.5">
+              <Sliders className="w-4 h-4 text-[#B91C1C] dark:text-[#FF6961]" />
               {t('2. 套用給這批題目的共同規則', '2. Shared Rules for This Batch')}
             </h2>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
                   {t('分割網格（最高 7×7）', 'Grid Size (Up to 7×7)')}
                 </label>
-                <div className="grid grid-cols-5 gap-1 p-1 bg-[#F5F2EB] rounded-lg">
+                <div className="apple-glass-subtle grid grid-cols-5 gap-1 p-1 rounded-xl border border-black/8 dark:border-white/12">
                   {([3, 4, 5, 6, 7] as GridSize[]).map((size) => (
                     <button
                       key={size}
                       type="button"
                       onClick={() => updateRules({ gridSize: size })}
-                      className={`py-1.5 text-xs font-mono-num rounded-md cursor-pointer ${
+                      className={`py-1.5 text-xs font-mono-num rounded-lg cursor-pointer transition-colors ${
                         rules.gridSize === size
-                          ? 'bg-white text-[#14452F] font-semibold shadow-xs'
-                          : 'text-[#5C605C]'
+                          ? 'bg-white dark:bg-white/20 text-[#1D1D1F] dark:text-white font-semibold shadow-xs'
+                          : 'text-[#6E6E73] dark:text-[#A1A1A6]'
                       }`}
                     >
                       {size}×{size}
@@ -563,13 +563,13 @@ export function CustomLevelStudio({
 
               <div className="grid grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-xs font-medium text-[#374151] mb-1">
+                  <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1">
                     {t('開局預開格', 'Initial Open')}
                   </label>
                   <select
                     value={rules.initialRevealed}
                     onChange={(e) => updateRules({ initialRevealed: Number(e.target.value) })}
-                    className="w-full px-2 py-1.5 text-xs font-mono-num rounded-lg border border-[#DCD5C7] bg-[#FAF8F4]"
+                    className="apple-glass-subtle w-full px-2 py-1.5 text-xs font-mono-num rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7]"
                   >
                     {[0, 1, 2, 3, 4].map((n) => (
                       <option key={n} value={n}>
@@ -580,7 +580,7 @@ export function CustomLevelStudio({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#374151] mb-1">
+                  <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1">
                     {t('可翻格次數', 'Max Reveals')}
                   </label>
                   <select
@@ -591,7 +591,7 @@ export function CustomLevelStudio({
                           e.target.value === 'unlimited' ? null : Number(e.target.value),
                       })
                     }
-                    className="w-full px-2 py-1.5 text-xs font-mono-num rounded-lg border border-[#DCD5C7] bg-[#FAF8F4]"
+                    className="apple-glass-subtle w-full px-2 py-1.5 text-xs font-mono-num rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7]"
                   >
                     <option value="unlimited">{t('無限', 'Unlimited')}</option>
                     {[4, 6, 8, 10, 12, 16, 20, 25, 30].map((n) => (
@@ -603,7 +603,7 @@ export function CustomLevelStudio({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#374151] mb-1">
+                  <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1">
                     {t('倒數計時', 'Countdown')}
                   </label>
                   <select
@@ -616,7 +616,7 @@ export function CustomLevelStudio({
                           e.target.value === 'unlimited' ? null : Number(e.target.value),
                       })
                     }
-                    className="w-full px-2 py-1.5 text-xs font-mono-num rounded-lg border border-[#DCD5C7] bg-[#FAF8F4]"
+                    className="apple-glass-subtle w-full px-2 py-1.5 text-xs font-mono-num rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7]"
                   >
                     <option value="unlimited">{t('不限時', 'None')}</option>
                     {[30, 45, 60, 90, 120].map((s) => (
@@ -629,17 +629,17 @@ export function CustomLevelStudio({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#374151] mb-1">
+                <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1">
                   {t('圖片顯示尺寸與比例', 'Image Proportions')}
                 </label>
-                <div className="grid grid-cols-2 gap-1 p-1 bg-[#F5F2EB] rounded-lg">
+                <div className="apple-glass-subtle grid grid-cols-2 gap-1 p-1 rounded-xl border border-black/8 dark:border-white/12">
                   <button
                     type="button"
                     onClick={() => setBatchImageFit('contain')}
-                    className={`py-1.5 text-xs rounded-md cursor-pointer ${
+                    className={`py-1.5 text-xs rounded-lg cursor-pointer transition-colors ${
                       batchImageFit === 'contain'
-                        ? 'bg-white text-[#14452F] font-semibold shadow-xs'
-                        : 'text-[#5C605C]'
+                        ? 'bg-white dark:bg-white/20 text-[#1D1D1F] dark:text-white font-semibold shadow-xs'
+                        : 'text-[#6E6E73] dark:text-[#A1A1A6]'
                     }`}
                   >
                     {t('原圖大小與比例', 'Original Size & Ratio')}
@@ -647,10 +647,10 @@ export function CustomLevelStudio({
                   <button
                     type="button"
                     onClick={() => setBatchImageFit('cover')}
-                    className={`py-1.5 text-xs rounded-md cursor-pointer ${
+                    className={`py-1.5 text-xs rounded-lg cursor-pointer transition-colors ${
                       batchImageFit === 'cover'
-                        ? 'bg-white text-[#14452F] font-semibold shadow-xs'
-                        : 'text-[#5C605C]'
+                        ? 'bg-white dark:bg-white/20 text-[#1D1D1F] dark:text-white font-semibold shadow-xs'
+                        : 'text-[#6E6E73] dark:text-[#A1A1A6]'
                     }`}
                   >
                     {t('裁切填滿 16:9', 'Crop to 16:9')}
@@ -659,19 +659,19 @@ export function CustomLevelStudio({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#374151] mb-1">
+                <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1">
                   {t('格內預設微距倍率', 'Default Cell Macro Zoom')}
                 </label>
-                <div className="grid grid-cols-4 gap-1 p-1 bg-[#F5F2EB] rounded-lg">
+                <div className="apple-glass-subtle grid grid-cols-4 gap-1 p-1 rounded-xl border border-black/8 dark:border-white/12">
                   {[1, 1.4, 1.8, 2.4].map((z) => (
                     <button
                       key={z}
                       type="button"
                       onClick={() => updateRules({ cellMacroZoom: z })}
-                      className={`py-1.5 text-xs font-mono-num rounded-md cursor-pointer ${
+                      className={`py-1.5 text-xs font-mono-num rounded-lg cursor-pointer transition-colors ${
                         rules.cellMacroZoom === z
-                          ? 'bg-white text-[#14452F] font-semibold shadow-xs'
-                          : 'text-[#5C605C]'
+                          ? 'bg-white dark:bg-white/20 text-[#1D1D1F] dark:text-white font-semibold shadow-xs'
+                          : 'text-[#6E6E73] dark:text-[#A1A1A6]'
                       }`}
                     >
                       {z}×
@@ -682,7 +682,7 @@ export function CustomLevelStudio({
             </div>
 
             {formError && (
-              <p className="text-xs text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 rounded-lg">
+              <p className="text-xs text-[#B91C1C] dark:text-[#FCA5A5] bg-[#FEF2F2]/85 dark:bg-[#7F1D1D]/45 border border-[#FECACA] dark:border-[#F87171]/35 px-3 py-2 rounded-xl">
                 {formError}
               </p>
             )}
@@ -692,7 +692,7 @@ export function CustomLevelStudio({
                 type="button"
                 disabled={batchItems.length === 0}
                 onClick={() => handleSubmitBatch(true)}
-                className="w-full py-2.5 px-4 text-sm font-semibold rounded-lg bg-[#B91C1C] text-white hover:bg-[#991B1B] disabled:opacity-45 cursor-pointer flex items-center justify-center gap-2"
+                className="w-full py-2.5 px-4 text-sm font-semibold rounded-2xl bg-[#B91C1C] text-white hover:bg-[#991B1B] disabled:opacity-45 cursor-pointer flex items-center justify-center gap-2 transition-colors"
               >
                 <Play className="w-4 h-4" />
                 {t(`批量匯入並立即開玩 (${batchItems.length} 題)`, `Import & Play Now (${batchItems.length})`)}
@@ -701,7 +701,7 @@ export function CustomLevelStudio({
                 type="button"
                 disabled={batchItems.length === 0}
                 onClick={() => handleSubmitBatch(false)}
-                className="w-full py-2.5 px-4 text-sm font-semibold rounded-lg border border-[#14452F] text-[#14452F] hover:bg-[#FAF8F4] disabled:opacity-45 cursor-pointer flex items-center justify-center gap-2"
+                className="apple-glass-subtle w-full py-2.5 px-4 text-sm font-semibold rounded-2xl border border-[#14452F]/40 dark:border-[#6EE7B7]/35 text-[#14452F] dark:text-[#6EE7B7] hover:bg-white/80 dark:hover:bg-white/15 disabled:opacity-45 cursor-pointer flex items-center justify-center gap-2 transition-colors"
               >
                 <Save className="w-4 h-4" />
                 {t('批量儲存至題庫', 'Save Batch to Deck')}
@@ -713,20 +713,20 @@ export function CustomLevelStudio({
         /* SINGLE LEVEL STUDIO */
         <div className="grid grid-cols-1 lg:grid-cols-[460px_minmax(0,1fr)] gap-8 items-start">
           {/* Left: Multi-Format Upload & Live 16:9 Grid Preview */}
-          <div className="bg-white rounded-xl border border-[#E5DFD3] p-5 space-y-4">
+          <div className="apple-glass rounded-3xl border p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-[#14452F]">
+              <h2 className="text-sm font-semibold text-[#14452F] dark:text-[#6EE7B7]">
                 {t('1. 題目檔案匯入與分割預覽', '1. Upload Media & Grid Preview')}
               </h2>
               {imageUrl && (
-                <div className="flex items-center gap-1 p-0.5 bg-[#F5F2EB] rounded-lg">
+                <div className="apple-glass-subtle flex items-center gap-1 p-0.5 rounded-xl border border-black/8 dark:border-white/12">
                   <button
                     type="button"
                     onClick={() => setPreviewMode('grid')}
-                    className={`px-2.5 py-1 text-xs rounded-md cursor-pointer transition-colors ${
+                    className={`px-2.5 py-1 text-xs rounded-lg cursor-pointer transition-colors ${
                       previewMode === 'grid'
-                        ? 'bg-white text-[#14452F] font-medium shadow-xs'
-                        : 'text-[#5C605C]'
+                        ? 'bg-white dark:bg-white/20 text-[#1D1D1F] dark:text-white font-medium shadow-xs'
+                        : 'text-[#6E6E73] dark:text-[#A1A1A6]'
                     }`}
                   >
                     {t('網格效果', 'Grid View')}
@@ -734,10 +734,10 @@ export function CustomLevelStudio({
                   <button
                     type="button"
                     onClick={() => setPreviewMode('original')}
-                    className={`px-2.5 py-1 text-xs rounded-md cursor-pointer transition-colors ${
+                    className={`px-2.5 py-1 text-xs rounded-lg cursor-pointer transition-colors ${
                       previewMode === 'original'
-                        ? 'bg-white text-[#14452F] font-medium shadow-xs'
-                        : 'text-[#5C605C]'
+                        ? 'bg-white dark:bg-white/20 text-[#1D1D1F] dark:text-white font-medium shadow-xs'
+                        : 'text-[#6E6E73] dark:text-[#A1A1A6]'
                     }`}
                   >
                     {t('完整原圖', 'Full Image')}
@@ -767,22 +767,22 @@ export function CustomLevelStudio({
                 onDragLeave={() => setIsDraggingFile(false)}
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
-                className={`aspect-video rounded-xl border-2 border-dashed flex flex-col items-center justify-center p-6 text-center cursor-pointer transition-colors ${
+                className={`aspect-video rounded-2xl border-2 border-dashed flex flex-col items-center justify-center p-6 text-center cursor-pointer transition-colors ${
                   isDraggingFile
-                    ? 'border-[#B91C1C] bg-[#B91C1C]/5'
-                    : 'border-[#D4CFC4] bg-[#FAF8F4] hover:border-[#14452F]'
+                    ? 'border-[#B91C1C] bg-[#B91C1C]/8'
+                    : 'apple-glass-subtle border-black/15 dark:border-white/20 hover:border-[#14452F] dark:hover:border-[#6EE7B7]'
                 }`}
               >
-                <ImagePlus className="w-10 h-10 text-[#5C605C] mb-3" />
-                <p className="text-sm font-semibold text-[#1A1D1B]">
+                <ImagePlus className="w-10 h-10 text-[#6E6E73] dark:text-[#A1A1A6] mb-3" />
+                <p className="text-sm font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                   {isProcessingFile
                     ? t('正在轉換檔案為關卡影像…', 'Converting file into puzzle image…')
                     : t('點擊選擇檔案或拖曳至此', 'Click to choose a file or drag & drop here')}
                 </p>
-                <p className="text-xs text-[#5C605C] mt-1.5 leading-relaxed">
+                <p className="text-xs text-[#6E6E73] dark:text-[#A1A1A6] mt-1.5 leading-relaxed">
                   {t(
                     '支援 JPG、PNG、JFIF、WebP、GIF、SVG、PDF（亦可一次拖曳多檔進入批量模式）',
-                    'Supports JPG, PNG, JFIF, WebP, GIF, SVG, PDF (drop multiple files for batch mode)'
+                    'Supports JPG, PNG, JFIF, WebP, GIF, BMP, SVG, PDF (drop multiple files for batch mode)'
                   )}
                 </p>
               </div>
@@ -795,10 +795,10 @@ export function CustomLevelStudio({
                         ? String(imageAspectRatio)
                         : '16 / 9',
                   }}
-                  className="relative max-h-[340px] mx-auto w-full rounded-xl overflow-hidden bg-[#0F2B1E] border border-[#24563E] p-1.5"
+                  className="relative max-h-[340px] mx-auto w-full rounded-2xl overflow-hidden bg-[#0F2B1E]/90 border border-white/15 p-1.5"
                 >
                   {isProcessingFile && (
-                    <div className="absolute inset-0 z-10 bg-black/50 flex items-center justify-center text-white text-xs font-medium">
+                    <div className="absolute inset-0 z-10 bg-black/50 backdrop-blur-sm flex items-center justify-center text-white text-xs font-medium">
                       {t('正在處理檔案…', 'Processing file…')}
                     </div>
                   )}
@@ -807,7 +807,7 @@ export function CustomLevelStudio({
                       src={imageUrl}
                       alt={t('自訂題目原圖預覽', 'Puzzle image preview')}
                       referrerPolicy="no-referrer"
-                      className={`w-full h-full rounded-[6px] ${
+                      className={`w-full h-full rounded-xl ${
                         imageFit === 'contain' ? 'object-contain' : 'object-cover'
                       }`}
                     />
@@ -841,9 +841,9 @@ export function CustomLevelStudio({
                 </div>
 
                 {pdfFile && pdfPageCount > 1 && (
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#FAF8F4] border border-[#E5DFD3] text-xs">
-                    <span className="flex items-center gap-1.5 text-[#374151] font-medium">
-                      <FileText className="w-3.5 h-3.5 text-[#B91C1C]" />
+                  <div className="apple-glass-subtle flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-black/8 dark:border-white/12 text-xs">
+                    <span className="flex items-center gap-1.5 text-[#1D1D1F] dark:text-[#F5F5F7] font-medium">
+                      <FileText className="w-3.5 h-3.5 text-[#B91C1C] dark:text-[#FF6961]" />
                       {t('PDF 頁面選擇', 'PDF Page')}
                     </span>
                     <div className="flex items-center gap-1.5">
@@ -851,18 +851,18 @@ export function CustomLevelStudio({
                         type="button"
                         disabled={pdfCurrentPage <= 1 || isProcessingFile}
                         onClick={() => handleFile(pdfFile, pdfCurrentPage - 1)}
-                        className="p-1 rounded border border-[#DCD5C7] bg-white disabled:opacity-40 cursor-pointer"
+                        className="p-1 rounded-lg border border-black/10 dark:border-white/15 bg-white/75 dark:bg-white/10 disabled:opacity-40 cursor-pointer"
                       >
                         <ChevronLeft className="w-3.5 h-3.5" />
                       </button>
-                      <span className="font-mono-num text-[#1A1D1B] px-1">
+                      <span className="font-mono-num text-[#1D1D1F] dark:text-[#F5F5F7] px-1">
                         {pdfCurrentPage} / {pdfPageCount} {t('頁', '')}
                       </span>
                       <button
                         type="button"
                         disabled={pdfCurrentPage >= pdfPageCount || isProcessingFile}
                         onClick={() => handleFile(pdfFile, pdfCurrentPage + 1)}
-                        className="p-1 rounded border border-[#DCD5C7] bg-white disabled:opacity-40 cursor-pointer"
+                        className="p-1 rounded-lg border border-black/10 dark:border-white/15 bg-white/75 dark:bg-white/10 disabled:opacity-40 cursor-pointer"
                       >
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
@@ -871,14 +871,14 @@ export function CustomLevelStudio({
                 )}
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1 p-1 bg-[#F5F2EB] rounded-lg">
+                  <div className="apple-glass-subtle flex items-center gap-1 p-1 rounded-xl border border-black/8 dark:border-white/12">
                     <button
                       type="button"
                       onClick={() => setImageFit('cover')}
-                      className={`px-2.5 py-1 text-xs rounded-md cursor-pointer transition-colors ${
+                      className={`px-2.5 py-1 text-xs rounded-lg cursor-pointer transition-colors ${
                         imageFit === 'cover'
-                          ? 'bg-white text-[#14452F] font-medium shadow-xs'
-                          : 'text-[#5C605C]'
+                          ? 'bg-white dark:bg-white/20 text-[#1D1D1F] dark:text-white font-medium shadow-xs'
+                          : 'text-[#6E6E73] dark:text-[#A1A1A6]'
                       }`}
                     >
                       {t('裁切填滿 16:9', 'Crop to 16:9')}
@@ -886,10 +886,10 @@ export function CustomLevelStudio({
                     <button
                       type="button"
                       onClick={() => setImageFit('contain')}
-                      className={`px-2.5 py-1 text-xs rounded-md cursor-pointer transition-colors ${
+                      className={`px-2.5 py-1 text-xs rounded-lg cursor-pointer transition-colors ${
                         imageFit === 'contain'
-                          ? 'bg-white text-[#14452F] font-medium shadow-xs'
-                          : 'text-[#5C605C]'
+                          ? 'bg-white dark:bg-white/20 text-[#1D1D1F] dark:text-white font-medium shadow-xs'
+                          : 'text-[#6E6E73] dark:text-[#A1A1A6]'
                       }`}
                     >
                       {t('保留完整比例', 'Original Proportions')}
@@ -899,7 +899,7 @@ export function CustomLevelStudio({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#DCD5C7] bg-white hover:bg-[#FAF8F4] text-[#1A1D1B] flex items-center gap-1.5 cursor-pointer"
+                    className="apple-glass-subtle px-3 py-1.5 text-xs font-medium rounded-xl border border-black/10 dark:border-white/15 hover:bg-white/80 dark:hover:bg-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     {t('更換檔案', 'Replace File')}
@@ -909,7 +909,7 @@ export function CustomLevelStudio({
             )}
 
             {uploadError && (
-              <p className="text-xs text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 rounded-lg">
+              <p className="text-xs text-[#B91C1C] dark:text-[#FCA5A5] bg-[#FEF2F2]/85 dark:bg-[#7F1D1D]/45 border border-[#FECACA] dark:border-[#F87171]/35 px-3 py-2 rounded-xl">
                 {uploadError}
               </p>
             )}
@@ -917,14 +917,14 @@ export function CustomLevelStudio({
 
           {/* Right: Answer (Optional when filename exists!), Hints, and Rules */}
           <div className="space-y-6">
-            <div className="bg-white rounded-xl border border-[#E5DFD3] p-5 space-y-4">
-              <h2 className="text-sm font-semibold text-[#14452F]">
+            <div className="apple-glass rounded-3xl border p-5 space-y-4">
+              <h2 className="text-sm font-semibold text-[#14452F] dark:text-[#6EE7B7]">
                 {t('2. 題目資訊與答案設定', '2. Puzzle Details & Answer')}
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                  <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
                     {t('關卡名稱（答題後顯示）', 'Puzzle Title (Shown After Round)')}
                   </label>
                   <input
@@ -936,18 +936,18 @@ export function CustomLevelStudio({
                         ? t(`留空將自動用「${uploadedFileName}」`, `Blank uses "${uploadedFileName}"`)
                         : t('例如：冬夜糖霜小屋', 'e.g. Gingerbread House')
                     }
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#DCD5C7] bg-[#FAF8F4] focus:bg-white focus:outline-none focus:border-[#B91C1C]"
+                    className="apple-glass-subtle w-full px-3.5 py-2 text-sm rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#B91C1C]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                  <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
                     {t('題目分類', 'Category')}
                   </label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#DCD5C7] bg-[#FAF8F4] focus:bg-white focus:outline-none focus:border-[#B91C1C]"
+                    className="apple-glass-subtle w-full px-3.5 py-2 text-sm rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] focus:outline-none focus:border-[#B91C1C]"
                   >
                     {CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>
@@ -960,7 +960,7 @@ export function CustomLevelStudio({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                  <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
                     {t('正確答案（留空則自動使用圖片檔名）', 'Answer (Blank uses filename)')}
                   </label>
                   <input
@@ -972,12 +972,12 @@ export function CustomLevelStudio({
                         ? t(`留空即為「${uploadedFileName}」`, `Blank uses "${uploadedFileName}"`)
                         : t('輸入答案，或上傳圖片自動帶入檔名', 'Enter answer or upload named file')
                     }
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#DCD5C7] bg-[#FAF8F4] focus:bg-white focus:outline-none focus:border-[#B91C1C]"
+                    className="apple-glass-subtle w-full px-3.5 py-2 text-sm rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#B91C1C]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                  <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
                     {t('可接受別名（以逗號分隔）', 'Accepted Aliases (comma-separated)')}
                   </label>
                   <input
@@ -985,14 +985,14 @@ export function CustomLevelStudio({
                     value={aliasesText}
                     onChange={(e) => setAliasesText(e.target.value)}
                     placeholder={t('例如：薑餅房子、糖霜屋', 'e.g. Cookie House, Gingerbread')}
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#DCD5C7] bg-[#FAF8F4] focus:bg-white focus:outline-none focus:border-[#B91C1C]"
+                    className="apple-glass-subtle w-full px-3.5 py-2 text-sm rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#B91C1C]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                  <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
                     {t('文字提示 1（選填）', 'Text Clue 1 (Optional)')}
                   </label>
                   <input
@@ -1000,12 +1000,12 @@ export function CustomLevelStudio({
                     value={hint1}
                     onChange={(e) => setHint1(e.target.value)}
                     placeholder={t('輸入第一條提示線索', 'Enter first text clue')}
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#DCD5C7] bg-[#FAF8F4] focus:bg-white focus:outline-none focus:border-[#B91C1C]"
+                    className="apple-glass-subtle w-full px-3.5 py-2 text-sm rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#B91C1C]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                  <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
                     {t('文字提示 2（選填）', 'Text Clue 2 (Optional)')}
                   </label>
                   <input
@@ -1013,17 +1013,17 @@ export function CustomLevelStudio({
                     value={hint2}
                     onChange={(e) => setHint2(e.target.value)}
                     placeholder={t('輸入第二條提示線索', 'Enter second text clue')}
-                    className="w-full px-3.5 py-2 text-sm rounded-lg border border-[#DCD5C7] bg-[#FAF8F4] focus:bg-white focus:outline-none focus:border-[#B91C1C]"
+                    className="apple-glass-subtle w-full px-3.5 py-2 text-sm rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#B91C1C]"
                   />
                 </div>
               </div>
             </div>
 
             {/* Level Rules Configurator */}
-            <div className="bg-white rounded-xl border border-[#E5DFD3] p-5 space-y-5">
+            <div className="apple-glass rounded-3xl border p-5 space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold text-[#14452F] flex items-center gap-1.5">
-                  <Sliders className="w-4 h-4 text-[#B91C1C]" />
+                <h2 className="text-sm font-semibold text-[#14452F] dark:text-[#6EE7B7] flex items-center gap-1.5">
+                  <Sliders className="w-4 h-4 text-[#B91C1C] dark:text-[#FF6961]" />
                   {t('3. 關卡規則設定', '3. Puzzle Rules')}
                 </h2>
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -1032,7 +1032,7 @@ export function CustomLevelStudio({
                       key={key}
                       type="button"
                       onClick={() => setRules({ ...RULE_PRESETS[key].rules })}
-                      className="px-2.5 py-1 text-xs font-medium rounded-md border border-[#DCD5C7] bg-[#FAF8F4] hover:bg-[#14452F] hover:text-white hover:border-[#14452F] cursor-pointer transition-colors"
+                      className="apple-glass-subtle px-2.5 py-1 text-xs font-medium rounded-lg border border-black/10 dark:border-white/15 hover:bg-[#14452F] hover:text-white hover:border-[#14452F] cursor-pointer transition-colors"
                     >
                       {getPresetCopy(key, lang).label}
                     </button>
@@ -1042,10 +1042,10 @@ export function CustomLevelStudio({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                  <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
                     {t('圖片分割網格（最高 7×7）', 'Grid Size (Up to 7×7)')}
                   </label>
-                  <div className="grid grid-cols-5 gap-1 p-1 bg-[#F5F2EB] rounded-lg">
+                  <div className="apple-glass-subtle grid grid-cols-5 gap-1 p-1 rounded-xl border border-black/8 dark:border-white/12">
                     {([3, 4, 5, 6, 7] as GridSize[]).map((size) => (
                       <button
                         key={size}
@@ -1056,10 +1056,10 @@ export function CustomLevelStudio({
                             initialRevealed: Math.min(rules.initialRevealed, size * size - 1),
                           })
                         }
-                        className={`py-1.5 text-xs font-mono-num rounded-md cursor-pointer transition-colors ${
+                        className={`py-1.5 text-xs font-mono-num rounded-lg cursor-pointer transition-colors ${
                           rules.gridSize === size
-                            ? 'bg-white text-[#14452F] font-semibold shadow-xs'
-                            : 'text-[#5C605C]'
+                            ? 'bg-white dark:bg-white/20 text-[#1D1D1F] dark:text-white font-semibold shadow-xs'
+                            : 'text-[#6E6E73] dark:text-[#A1A1A6]'
                         }`}
                       >
                         {size}×{size}
@@ -1069,13 +1069,13 @@ export function CustomLevelStudio({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                  <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
                     {t('開局自動翻開格數', 'Initial Revealed Tiles')}
                   </label>
                   <select
                     value={rules.initialRevealed}
                     onChange={(e) => updateRules({ initialRevealed: Number(e.target.value) })}
-                    className="w-full px-3 py-2 text-sm font-mono-num rounded-lg border border-[#DCD5C7] bg-[#FAF8F4]"
+                    className="apple-glass-subtle w-full px-3 py-2 text-sm font-mono-num rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7]"
                   >
                     {[0, 1, 2, 3, 4].map((n) => (
                       <option key={n} value={n}>
@@ -1088,7 +1088,7 @@ export function CustomLevelStudio({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                  <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
                     {t('最多可翻開格數', 'Max Reveals')}
                   </label>
                   <select
@@ -1098,7 +1098,7 @@ export function CustomLevelStudio({
                         maxReveals: e.target.value === 'unlimited' ? null : Number(e.target.value),
                       })
                     }
-                    className="w-full px-3 py-2 text-sm font-mono-num rounded-lg border border-[#DCD5C7] bg-[#FAF8F4]"
+                    className="apple-glass-subtle w-full px-3 py-2 text-sm font-mono-num rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7]"
                   >
                     <option value="unlimited">{t('不限格數', 'Unlimited')}</option>
                     {[4, 6, 8, 10, 12, 16, 20, 25, 30].map((n) => (
@@ -1110,7 +1110,7 @@ export function CustomLevelStudio({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                  <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
                     {t('作答次數上限', 'Max Guesses')}
                   </label>
                   <select
@@ -1120,7 +1120,7 @@ export function CustomLevelStudio({
                         maxGuesses: e.target.value === 'unlimited' ? null : Number(e.target.value),
                       })
                     }
-                    className="w-full px-3 py-2 text-sm font-mono-num rounded-lg border border-[#DCD5C7] bg-[#FAF8F4]"
+                    className="apple-glass-subtle w-full px-3 py-2 text-sm font-mono-num rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7]"
                   >
                     <option value="unlimited">{t('不限次數', 'Unlimited')}</option>
                     {[1, 3, 5, 8, 10].map((n) => (
@@ -1132,13 +1132,13 @@ export function CustomLevelStudio({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                  <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
                     {t('可用提示次數', 'Max Hints')}
                   </label>
                   <select
                     value={rules.maxHints}
                     onChange={(e) => updateRules({ maxHints: Number(e.target.value) })}
-                    className="w-full px-3 py-2 text-sm font-mono-num rounded-lg border border-[#DCD5C7] bg-[#FAF8F4]"
+                    className="apple-glass-subtle w-full px-3 py-2 text-sm font-mono-num rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7]"
                   >
                     {[0, 1, 2, 3, 5].map((n) => (
                       <option key={n} value={n}>
@@ -1149,7 +1149,7 @@ export function CustomLevelStudio({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                  <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
                     {t('關卡倒數計時', 'Countdown Timer')}
                   </label>
                   <select
@@ -1162,7 +1162,7 @@ export function CustomLevelStudio({
                           e.target.value === 'unlimited' ? null : Number(e.target.value),
                       })
                     }
-                    className="w-full px-3 py-2 text-sm font-mono-num rounded-lg border border-[#DCD5C7] bg-[#FAF8F4]"
+                    className="apple-glass-subtle w-full px-3 py-2 text-sm font-mono-num rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7]"
                   >
                     <option value="unlimited">{t('不限時間', 'No Time Limit')}</option>
                     {[30, 45, 60, 90, 120, 180].map((sec) => (
@@ -1174,21 +1174,21 @@ export function CustomLevelStudio({
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-[#EAE4D8] grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="pt-4 border-t border-black/8 dark:border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-medium text-[#374151] mb-1.5">
+                  <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
                     {t('格內預設微距倍率', 'Default Cell Macro Zoom')}
                   </label>
-                  <div className="grid grid-cols-4 gap-1 p-1 bg-[#F5F2EB] rounded-lg">
+                  <div className="apple-glass-subtle grid grid-cols-4 gap-1 p-1 rounded-xl border border-black/8 dark:border-white/12">
                     {[1, 1.4, 1.8, 2.4].map((zoomVal) => (
                       <button
                         key={zoomVal}
                         type="button"
                         onClick={() => updateRules({ cellMacroZoom: zoomVal })}
-                        className={`py-1.5 text-xs font-mono-num rounded-md cursor-pointer transition-colors ${
+                        className={`py-1.5 text-xs font-mono-num rounded-lg cursor-pointer transition-colors ${
                           rules.cellMacroZoom === zoomVal
-                            ? 'bg-white text-[#14452F] font-semibold shadow-xs'
-                            : 'text-[#5C605C]'
+                            ? 'bg-white dark:bg-white/20 text-[#1D1D1F] dark:text-white font-semibold shadow-xs'
+                            : 'text-[#6E6E73] dark:text-[#A1A1A6]'
                         }`}
                       >
                         {zoomVal}×
@@ -1199,7 +1199,7 @@ export function CustomLevelStudio({
 
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="block text-[11px] text-[#5C605C] mb-1">
+                    <label className="block text-[11px] text-[#6E6E73] dark:text-[#A1A1A6] mb-1">
                       {t('初始分數', 'Base Score')}
                     </label>
                     <input
@@ -1210,11 +1210,11 @@ export function CustomLevelStudio({
                       onChange={(e) =>
                         updateRules({ baseScore: Math.max(100, Number(e.target.value)) })
                       }
-                      className="w-full px-2.5 py-1.5 text-xs font-mono-num rounded-lg border border-[#DCD5C7] bg-[#FAF8F4]"
+                      className="apple-glass-subtle w-full px-2.5 py-1.5 text-xs font-mono-num rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[#5C605C] mb-1">
+                    <label className="block text-[11px] text-[#6E6E73] dark:text-[#A1A1A6] mb-1">
                       {t('翻格扣分', 'Flip Penalty')}
                     </label>
                     <input
@@ -1225,11 +1225,11 @@ export function CustomLevelStudio({
                       onChange={(e) =>
                         updateRules({ revealPenalty: Math.max(0, Number(e.target.value)) })
                       }
-                      className="w-full px-2.5 py-1.5 text-xs font-mono-num rounded-lg border border-[#DCD5C7] bg-[#FAF8F4]"
+                      className="apple-glass-subtle w-full px-2.5 py-1.5 text-xs font-mono-num rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[#5C605C] mb-1">
+                    <label className="block text-[11px] text-[#6E6E73] dark:text-[#A1A1A6] mb-1">
                       {t('提示扣分', 'Hint Penalty')}
                     </label>
                     <input
@@ -1240,14 +1240,14 @@ export function CustomLevelStudio({
                       onChange={(e) =>
                         updateRules({ hintPenalty: Math.max(0, Number(e.target.value)) })
                       }
-                      className="w-full px-2.5 py-1.5 text-xs font-mono-num rounded-lg border border-[#DCD5C7] bg-[#FAF8F4]"
+                      className="apple-glass-subtle w-full px-2.5 py-1.5 text-xs font-mono-num rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7]"
                     />
                   </div>
                 </div>
               </div>
 
               {formError && (
-                <p className="text-xs text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] px-3 py-2 rounded-lg">
+                <p className="text-xs text-[#B91C1C] dark:text-[#FCA5A5] bg-[#FEF2F2]/85 dark:bg-[#7F1D1D]/45 border border-[#FECACA] dark:border-[#F87171]/35 px-3 py-2 rounded-xl">
                   {formError}
                 </p>
               )}
@@ -1256,7 +1256,7 @@ export function CustomLevelStudio({
                 <button
                   type="button"
                   onClick={() => handleSubmitSingle(false)}
-                  className="px-4 py-2.5 text-sm font-semibold rounded-lg border border-[#14452F] text-[#14452F] hover:bg-[#FAF8F4] flex items-center gap-2 cursor-pointer transition-colors"
+                  className="apple-glass-subtle px-4 py-2.5 text-sm font-semibold rounded-2xl border border-[#14452F]/40 dark:border-[#6EE7B7]/35 text-[#14452F] dark:text-[#6EE7B7] hover:bg-white/80 dark:hover:bg-white/15 flex items-center gap-2 cursor-pointer transition-colors"
                 >
                   <Save className="w-4 h-4" />
                   {t('儲存至題庫', 'Save to Deck')}
@@ -1264,7 +1264,7 @@ export function CustomLevelStudio({
                 <button
                   type="button"
                   onClick={() => handleSubmitSingle(true)}
-                  className="px-5 py-2.5 text-sm font-semibold rounded-lg bg-[#B91C1C] text-white hover:bg-[#991B1B] flex items-center gap-2 cursor-pointer transition-colors"
+                  className="px-5 py-2.5 text-sm font-semibold rounded-2xl bg-[#B91C1C] text-white hover:bg-[#991B1B] flex items-center gap-2 cursor-pointer transition-colors"
                 >
                   <Play className="w-4 h-4" />
                   {t('儲存並立即開玩', 'Save & Play Now')}

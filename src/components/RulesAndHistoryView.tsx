@@ -1,16 +1,25 @@
-import { RotateCcw, Trash2 } from 'lucide-react';
+import { Download, FileText, RotateCcw, Trash2 } from 'lucide-react';
 import { DEFAULT_RULE_OVERRIDE, RULE_PRESETS } from '../data/defaultLevels';
 import { getPresetCopy, useLanguage } from '../i18n/LanguageContext';
-import type { GridSize, PlayHistoryRecord, RuleOverride, TeamModeState } from '../types/game';
+import type {
+  GridSize,
+  PlayHistoryRecord,
+  RoundArchiveRecord,
+  RuleOverride,
+  TeamModeState,
+} from '../types/game';
 import { TeamScoreboardPanel } from './TeamScoreboardPanel';
 
 interface RulesAndHistoryViewProps {
   ruleOverride: RuleOverride;
   teamMode: TeamModeState;
   history: PlayHistoryRecord[];
+  roundRecords: RoundArchiveRecord[];
   onChangeRuleOverride: (next: RuleOverride) => void;
   onChangeTeamMode: (next: TeamModeState) => void;
   onClearHistory: () => void;
+  onDeleteRoundRecord: (id: string) => void;
+  onClearRoundRecords: () => void;
   onBackToPlay: () => void;
 }
 
@@ -18,9 +27,12 @@ export function RulesAndHistoryView({
   ruleOverride,
   teamMode,
   history,
+  roundRecords,
   onChangeRuleOverride,
   onChangeTeamMode,
   onClearHistory,
+  onDeleteRoundRecord,
+  onClearRoundRecords,
   onBackToPlay,
 }: RulesAndHistoryViewProps) {
   const { lang, t } = useLanguage();
@@ -32,15 +44,15 @@ export function RulesAndHistoryView({
       : 0;
 
   return (
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-8 space-y-8 text-[#1D1D1F] dark:text-[#F5F5F7]">
       {/* Global Rule Override Section */}
-      <section className="bg-white rounded-xl border border-[#E2DFD7] p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#EAE7DF]">
+      <section className="apple-glass rounded-3xl border p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-black/8 dark:border-white/10">
           <div>
-            <h1 className="font-display text-2xl font-bold text-[#16181D]">
+            <h1 className="font-display text-2xl font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
               {t('全域挑戰規則覆寫', 'Global Challenge Rule Override')}
             </h1>
-            <p className="text-sm text-[#5C606B] mt-1">
+            <p className="text-sm text-[#6E6E73] dark:text-[#A1A1A6] mt-1">
               {t(
                 '開啟覆寫後，所有關卡都會依你自訂的網格（最高 7×7）、微距倍率與倒數計時進行遊玩。',
                 'When enabled, all puzzles use your custom grid size (up to 7×7), macro zoom, and countdown timer.'
@@ -54,10 +66,10 @@ export function RulesAndHistoryView({
               onClick={() =>
                 onChangeRuleOverride({ ...ruleOverride, enabled: !ruleOverride.enabled })
               }
-              className={`px-4 py-2 text-sm font-semibold rounded-lg cursor-pointer transition-colors whitespace-nowrap ${
+              className={`px-4 py-2 text-sm font-semibold rounded-xl cursor-pointer transition-colors whitespace-nowrap ${
                 ruleOverride.enabled
-                  ? 'bg-[#D94E28] text-white'
-                  : 'bg-[#EAE7DF] text-[#16181D] hover:bg-[#DDD9CE]'
+                  ? 'bg-[#B91C1C] text-white'
+                  : 'apple-glass-subtle border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-white/80 dark:hover:bg-white/15'
               }`}
             >
               {ruleOverride.enabled
@@ -67,7 +79,7 @@ export function RulesAndHistoryView({
             <button
               type="button"
               onClick={onBackToPlay}
-              className="px-4 py-2 text-sm font-semibold rounded-lg bg-[#16181D] text-white hover:bg-[#2A2E37] cursor-pointer whitespace-nowrap"
+              className="px-4 py-2 text-sm font-semibold rounded-xl bg-[#14452F] text-white hover:bg-[#0E3322] dark:bg-[#F5F5F7] dark:text-[#1D1D1F] dark:hover:bg-white cursor-pointer whitespace-nowrap transition-colors"
             >
               {t('回到挑戰', 'Back to Play')}
             </button>
@@ -75,7 +87,7 @@ export function RulesAndHistoryView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-[#5C606B] mr-1">
+          <span className="text-xs text-[#6E6E73] dark:text-[#A1A1A6] mr-1">
             {t('快速套用難度範本：', 'Quick Presets:')}
           </span>
           {(['relaxed', 'standard', 'extreme', 'master7'] as const).map((key) => {
@@ -97,7 +109,7 @@ export function RulesAndHistoryView({
                     cellMacroZoom: preset.cellMacroZoom,
                   });
                 }}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#DCD8CE] bg-[#FAF9F6] hover:bg-[#16181D] hover:text-white cursor-pointer transition-colors"
+                className="apple-glass-subtle px-3 py-1.5 text-xs font-medium rounded-xl border border-black/10 dark:border-white/15 hover:bg-[#14452F] hover:text-white cursor-pointer transition-colors"
               >
                 {copy.label}（{copy.summary}）
               </button>
@@ -106,7 +118,7 @@ export function RulesAndHistoryView({
           <button
             type="button"
             onClick={() => onChangeRuleOverride({ ...DEFAULT_RULE_OVERRIDE })}
-            className="px-3 py-1.5 text-xs font-medium rounded-lg text-[#5C606B] hover:text-[#16181D] flex items-center gap-1 cursor-pointer"
+            className="px-3 py-1.5 text-xs font-medium rounded-xl text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] flex items-center gap-1 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             {t('恢復預設', 'Reset Defaults')}
@@ -119,10 +131,10 @@ export function RulesAndHistoryView({
           }`}
         >
           <div>
-            <label className="block text-xs font-medium text-[#374151] mb-1.5">
+            <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
               {t('網格尺寸（最高 7×7）', 'Grid Size (Up to 7×7)')}
             </label>
-            <div className="grid grid-cols-5 gap-1 p-1 bg-[#F5F4F0] rounded-lg">
+            <div className="apple-glass-subtle grid grid-cols-5 gap-1 p-1 rounded-xl border border-black/8 dark:border-white/12">
               {([3, 4, 5, 6, 7] as GridSize[]).map((size) => (
                 <button
                   key={size}
@@ -130,10 +142,10 @@ export function RulesAndHistoryView({
                   onClick={() =>
                     onChangeRuleOverride({ ...ruleOverride, enabled: true, gridSize: size })
                   }
-                  className={`py-1.5 text-xs font-mono-num rounded-md cursor-pointer ${
+                  className={`py-1.5 text-xs font-mono-num rounded-lg cursor-pointer transition-colors ${
                     ruleOverride.gridSize === size
-                      ? 'bg-white text-[#16181D] font-semibold shadow-xs'
-                      : 'text-[#5C606B]'
+                      ? 'bg-white dark:bg-white/20 text-[#1D1D1F] dark:text-white font-semibold shadow-xs'
+                      : 'text-[#6E6E73] dark:text-[#A1A1A6]'
                   }`}
                 >
                   {size}×{size}
@@ -143,7 +155,7 @@ export function RulesAndHistoryView({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#374151] mb-1.5">
+            <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
               {t('開局預開格數', 'Initial Revealed Tiles')}
             </label>
             <select
@@ -155,7 +167,7 @@ export function RulesAndHistoryView({
                   initialRevealed: Number(e.target.value),
                 })
               }
-              className="w-full px-3 py-2 text-sm font-mono-num rounded-lg border border-[#DCD8CE] bg-[#FAF9F6]"
+              className="apple-glass-subtle w-full px-3 py-2 text-sm font-mono-num rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7]"
             >
               {[0, 1, 2, 3, 4].map((n) => (
                 <option key={n} value={n}>
@@ -166,10 +178,10 @@ export function RulesAndHistoryView({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#374151] mb-1.5">
+            <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
               {t('格內微距倍率', 'Tile Macro Zoom')}
             </label>
-            <div className="grid grid-cols-4 gap-1 p-1 bg-[#F5F4F0] rounded-lg">
+            <div className="apple-glass-subtle grid grid-cols-4 gap-1 p-1 rounded-xl border border-black/8 dark:border-white/12">
               {[1, 1.4, 1.8, 2.4].map((z) => (
                 <button
                   key={z}
@@ -177,10 +189,10 @@ export function RulesAndHistoryView({
                   onClick={() =>
                     onChangeRuleOverride({ ...ruleOverride, enabled: true, cellMacroZoom: z })
                   }
-                  className={`py-1.5 text-xs font-mono-num rounded-md cursor-pointer ${
+                  className={`py-1.5 text-xs font-mono-num rounded-lg cursor-pointer transition-colors ${
                     ruleOverride.cellMacroZoom === z
-                      ? 'bg-white text-[#16181D] font-semibold shadow-xs'
-                      : 'text-[#5C606B]'
+                      ? 'bg-white dark:bg-white/20 text-[#1D1D1F] dark:text-white font-semibold shadow-xs'
+                      : 'text-[#6E6E73] dark:text-[#A1A1A6]'
                   }`}
                 >
                   {z}×
@@ -190,7 +202,7 @@ export function RulesAndHistoryView({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#374151] mb-1.5">
+            <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
               {t('翻格次數上限', 'Max Reveals')}
             </label>
             <select
@@ -202,7 +214,7 @@ export function RulesAndHistoryView({
                   maxReveals: e.target.value === 'unlimited' ? null : Number(e.target.value),
                 })
               }
-              className="w-full px-3 py-2 text-sm font-mono-num rounded-lg border border-[#DCD8CE] bg-[#FAF9F6]"
+              className="apple-glass-subtle w-full px-3 py-2 text-sm font-mono-num rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7]"
             >
               <option value="unlimited">{t('不限格數', 'Unlimited')}</option>
               {[4, 6, 8, 10, 12, 16, 20, 25].map((n) => (
@@ -214,7 +226,7 @@ export function RulesAndHistoryView({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#374151] mb-1.5">
+            <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
               {t('作答與提示上限', 'Max Guesses & Hints')}
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -229,7 +241,7 @@ export function RulesAndHistoryView({
                     maxGuesses: e.target.value === 'unlimited' ? null : Number(e.target.value),
                   })
                 }
-                className="px-2.5 py-2 text-xs font-mono-num rounded-lg border border-[#DCD8CE] bg-[#FAF9F6]"
+                className="apple-glass-subtle px-2.5 py-2 text-xs font-mono-num rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7]"
               >
                 <option value="unlimited">{t('不限猜題', 'Unlimited')}</option>
                 {[3, 5, 8].map((n) => (
@@ -248,7 +260,7 @@ export function RulesAndHistoryView({
                     maxHints: Number(e.target.value),
                   })
                 }
-                className="px-2.5 py-2 text-xs font-mono-num rounded-lg border border-[#DCD8CE] bg-[#FAF9F6]"
+                className="apple-glass-subtle px-2.5 py-2 text-xs font-mono-num rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7]"
               >
                 {[0, 1, 2, 3, 5].map((n) => (
                   <option key={n} value={n}>
@@ -260,7 +272,7 @@ export function RulesAndHistoryView({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#374151] mb-1.5">
+            <label className="block text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7] mb-1.5">
               {t('限時挑戰（含倒數音效）', 'Time Limit (with Audio)')}
             </label>
             <select
@@ -277,7 +289,7 @@ export function RulesAndHistoryView({
                     e.target.value === 'unlimited' ? null : Number(e.target.value),
                 })
               }
-              className="w-full px-3 py-2 text-sm font-mono-num rounded-lg border border-[#DCD8CE] bg-[#FAF9F6]"
+              className="apple-glass-subtle w-full px-3 py-2 text-sm font-mono-num rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7]"
             >
               <option value="unlimited">{t('不限時間', 'No Time Limit')}</option>
               {[30, 45, 60, 90, 120].map((sec) => (
@@ -295,14 +307,131 @@ export function RulesAndHistoryView({
         <TeamScoreboardPanel teamMode={teamMode} onChangeTeamMode={onChangeTeamMode} />
       </section>
 
-      {/* Play History Section */}
-      <section className="bg-white rounded-xl border border-[#E2DFD7] p-6 space-y-5">
+      {/* Saved Round Total Score Records */}
+      <section className="apple-glass rounded-3xl border p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="font-display text-xl font-bold text-[#16181D]">
+            <h2 className="font-display text-xl font-bold text-[#1D1D1F] dark:text-[#F5F5F7] flex items-center gap-2">
+              <FileText className="w-5 h-5 text-[#B91C1C] dark:text-[#FF6961]" />
+              {t('回合總分存檔紀錄', 'Saved Round Score Records')}
+            </h2>
+            <p className="text-xs text-[#6E6E73] dark:text-[#A1A1A6] mt-1 font-mono-num">
+              {t(
+                `已儲存 ${roundRecords.length} 筆回合總分檔案`,
+                `${roundRecords.length} saved round record(s)`
+              )}
+            </p>
+          </div>
+
+          {roundRecords.length > 0 && (
+            <button
+              type="button"
+              onClick={onClearRoundRecords}
+              className="apple-glass-subtle px-3 py-1.5 text-xs font-medium rounded-xl border border-black/10 dark:border-white/15 text-[#DC2626] dark:text-[#F87171] hover:bg-[#FEF2F2] dark:hover:bg-[#7F1D1D]/40 flex items-center gap-1.5 cursor-pointer self-start sm:self-auto transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              {t('清除回合紀錄', 'Clear Round Records')}
+            </button>
+          )}
+        </div>
+
+        {roundRecords.length === 0 ? (
+          <div className="py-8 text-center text-sm text-[#6E6E73] dark:text-[#A1A1A6] border border-dashed border-black/15 dark:border-white/15 rounded-2xl">
+            {t(
+              '尚未儲存任何回合總分紀錄。每次按下「結束回合」時可寫上檔案名稱並儲存總分。',
+              'No round records saved yet. Enter a file name when ending a round to save its total score.'
+            )}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className="border-b border-black/8 dark:border-white/10 text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
+                  <th className="py-2.5 pr-4 font-medium">{t('檔案名稱', 'File Name')}</th>
+                  <th className="py-2.5 px-3 font-medium text-right">{t('回合總分', 'Total Score')}</th>
+                  <th className="py-2.5 px-3 font-medium text-right">{t('答對張數', 'Solved')}</th>
+                  <th className="py-2.5 px-3 font-medium text-right">{t('翻格 / 提示', 'Reveals / Hints')}</th>
+                  <th className="py-2.5 px-3 font-medium text-right">{t('總耗時', 'Time')}</th>
+                  <th className="py-2.5 px-3 font-medium text-right">{t('紀錄時間', 'Saved At')}</th>
+                  <th className="py-2.5 pl-3 font-medium text-right">{t('操作', 'Actions')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-black/6 dark:divide-white/8">
+                {roundRecords.map((rec) => (
+                  <tr key={rec.id} className="hover:bg-black/3 dark:hover:bg-white/5 transition-colors">
+                    <td className="py-3 pr-4">
+                      <div className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">{rec.fileName}</div>
+                      {rec.teamStandings && rec.teamStandings.length > 0 && (
+                        <div className="text-xs text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5">
+                          {rec.teamStandings.map((team) => `${team.name}: ${team.score}`).join(' · ')}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono-num font-bold text-[#B91C1C] dark:text-[#FF6961]">
+                      {rec.totalScore} {t('分', 'pts')}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono-num text-[#0F7A52] dark:text-[#34D399] font-medium">
+                      {rec.wonCount} / {rec.totalImages}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono-num text-[#6E6E73] dark:text-[#A1A1A6]">
+                      {rec.totalReveals} / {rec.totalHints}
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono-num text-[#6E6E73] dark:text-[#A1A1A6]">
+                      {rec.totalElapsedSeconds}s
+                    </td>
+                    <td className="py-3 px-3 text-right font-mono-num text-xs text-[#6E6E73] dark:text-[#A1A1A6] whitespace-nowrap">
+                      {new Date(rec.endedAt).toLocaleString()}
+                    </td>
+                    <td className="py-3 pl-3 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const safeName =
+                              rec.fileName.replace(/[\\/:*?"<>|]/g, '_') || 'round-record';
+                            const blob = new Blob([JSON.stringify(rec, null, 2)], {
+                              type: 'application/json',
+                            });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `${safeName}.json`;
+                            a.click();
+                            URL.revokeObjectURL(url);
+                          }}
+                          title={t('下載此回合 JSON 檔案', 'Download JSON file')}
+                          aria-label={t('下載此回合 JSON 檔案', 'Download JSON file')}
+                          className="apple-glass-subtle p-1.5 rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-white/80 dark:hover:bg-white/15 cursor-pointer transition-colors"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteRoundRecord(rec.id)}
+                          title={t('刪除此筆回合紀錄', 'Delete round record')}
+                          aria-label={t('刪除此筆回合紀錄', 'Delete round record')}
+                          className="apple-glass-subtle p-1.5 rounded-xl border border-black/10 dark:border-white/15 text-[#DC2626] dark:text-[#F87171] hover:bg-[#FEF2F2] dark:hover:bg-[#7F1D1D]/40 cursor-pointer transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Play History Section */}
+      <section className="apple-glass rounded-3xl border p-6 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="font-display text-xl font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
               {t('遊玩成績紀錄', 'Play History')}
             </h2>
-            <p className="text-xs text-[#5C606B] mt-1 font-mono-num">
+            <p className="text-xs text-[#6E6E73] dark:text-[#A1A1A6] mt-1 font-mono-num">
               {t(
                 `累計挑戰 ${totalPlayed} 局 · 成功辨識 ${totalWon} 局 · 平均得分 ${avgScore} 分`,
                 `${totalPlayed} played · ${totalWon} solved · Avg ${avgScore} pts`
@@ -314,7 +443,7 @@ export function RulesAndHistoryView({
             <button
               type="button"
               onClick={onClearHistory}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg border border-[#DCD8CE] text-[#DC2626] hover:bg-[#FEF2F2] flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+              className="apple-glass-subtle px-3 py-1.5 text-xs font-medium rounded-xl border border-black/10 dark:border-white/15 text-[#DC2626] dark:text-[#F87171] hover:bg-[#FEF2F2] dark:hover:bg-[#7F1D1D]/40 flex items-center gap-1.5 cursor-pointer self-start sm:self-auto transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
               {t('清除紀錄', 'Clear History')}
@@ -323,14 +452,14 @@ export function RulesAndHistoryView({
         </div>
 
         {history.length === 0 ? (
-          <div className="py-10 text-center text-sm text-[#5C606B] border border-dashed border-[#E2DFD7] rounded-xl">
+          <div className="py-10 text-center text-sm text-[#6E6E73] dark:text-[#A1A1A6] border border-dashed border-black/15 dark:border-white/15 rounded-2xl">
             {t('尚無遊玩紀錄，快去挑戰一局猜圖吧！', 'No play history yet. Start a puzzle round!')}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
-                <tr className="border-b border-[#E2DFD7] text-xs text-[#5C606B]">
+                <tr className="border-b border-black/8 dark:border-white/10 text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
                   <th className="py-2.5 pr-4 font-medium">{t('關卡名稱', 'Puzzle')}</th>
                   <th className="py-2.5 px-3 font-medium">{t('答案', 'Answer')}</th>
                   <th className="py-2.5 px-3 font-medium">{t('隊伍 / 結果', 'Team / Result')}</th>
@@ -342,31 +471,31 @@ export function RulesAndHistoryView({
                   <th className="py-2.5 pl-3 font-medium text-right">{t('耗時', 'Time')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAE7DF]">
+              <tbody className="divide-y divide-black/6 dark:divide-white/8">
                 {history.map((rec) => (
-                  <tr key={rec.id} className="hover:bg-[#FAF9F6]">
-                    <td className="py-3 pr-4 font-medium text-[#16181D]">{rec.levelTitle}</td>
-                    <td className="py-3 px-3 text-[#374151]">{rec.answer}</td>
+                  <tr key={rec.id} className="hover:bg-black/3 dark:hover:bg-white/5 transition-colors">
+                    <td className="py-3 pr-4 font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">{rec.levelTitle}</td>
+                    <td className="py-3 px-3 text-[#6E6E73] dark:text-[#A1A1A6]">{rec.answer}</td>
                     <td className="py-3 px-3">
                       <span
                         className={`text-xs font-semibold ${
-                          rec.won ? 'text-[#0D8A5E]' : 'text-[#DC2626]'
+                          rec.won ? 'text-[#0F7A52] dark:text-[#34D399]' : 'text-[#DC2626] dark:text-[#F87171]'
                         }`}
                       >
                         {rec.teamName ? `${rec.teamName} · ` : ''}
                         {rec.won ? t('猜對過關', 'Solved') : t('挑戰失敗', 'Missed')}
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-right font-mono-num font-semibold text-[#16181D]">
+                    <td className="py-3 px-3 text-right font-mono-num font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                       {rec.score}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono-num text-[#5C606B]">
+                    <td className="py-3 px-3 text-right font-mono-num text-[#6E6E73] dark:text-[#A1A1A6]">
                       {rec.gridSize}×{rec.gridSize}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono-num text-[#5C606B]">
+                    <td className="py-3 px-3 text-right font-mono-num text-[#6E6E73] dark:text-[#A1A1A6]">
                       {rec.revealsUsed} / {rec.hintsUsed}
                     </td>
-                    <td className="py-3 pl-3 text-right font-mono-num text-[#5C606B]">
+                    <td className="py-3 pl-3 text-right font-mono-num text-[#6E6E73] dark:text-[#A1A1A6]">
                       {rec.elapsedSeconds}s
                     </td>
                   </tr>

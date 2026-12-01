@@ -7,14 +7,17 @@ import {
   BellOff,
   Check,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Eye,
   Flag,
   Globe,
   HelpCircle,
+  Layers,
   Lightbulb,
   Maximize2,
   Minimize2,
+  Moon,
   PanelRightClose,
   PanelRightOpen,
   Play,
@@ -22,6 +25,7 @@ import {
   Send,
   SkipForward,
   Sparkles,
+  Sun,
   Type,
   Users,
   Volume2,
@@ -29,12 +33,14 @@ import {
   XCircle,
 } from 'lucide-react';
 import { translateCategory, useLanguage } from '../i18n/LanguageContext';
+import { useTheme } from '../theme/ThemeContext';
 import type {
   GameStatus,
   GuessEntry,
   LevelRules,
   PlayHistoryRecord,
   PuzzleLevel,
+  RoundArchiveRecord,
   RuleOverride,
   SessionImageResult,
   TeamModeState,
@@ -60,6 +66,7 @@ interface GamePlayViewProps {
   onMarkLevelUsed: (levelId: string) => void;
   onOpenRules: () => void;
   onRecordHistory: (record: PlayHistoryRecord) => void;
+  onSaveRoundRecord?: (record: RoundArchiveRecord) => void;
 }
 
 interface HudScorePulse {
@@ -111,8 +118,10 @@ export function GamePlayView({
   onMarkLevelUsed,
   onOpenRules,
   onRecordHistory,
+  onSaveRoundRecord,
 }: GamePlayViewProps) {
   const { lang, toggleLang, t } = useLanguage();
+  const { isDark, toggleTheme } = useTheme();
   const rules = useMemo(() => getEffectiveRules(level, ruleOverride), [level, ruleOverride]);
   const totalCells = rules.gridSize * rules.gridSize;
 
@@ -135,6 +144,10 @@ export function GamePlayView({
   const [floatingEffects, setFloatingEffects] = useState<TileFloatingEffect[]>([]);
   const [hudPulse, setHudPulse] = useState<HudScorePulse | null>(null);
   const [wrongShakeKey, setWrongShakeKey] = useState(0);
+  const [intervalPrompt, setIntervalPrompt] = useState<{
+    key: number;
+    seconds: number;
+  } | null>(null);
 
   // Hint state
   const [hintsUsed, setHintsUsed] = useState(0);
@@ -142,9 +155,13 @@ export function GamePlayView({
   const [revealedCharIndices, setRevealedCharIndices] = useState<number[]>([]);
   const [patternUnlocked, setPatternUnlocked] = useState(false);
 
-  // Timer, reveal limit & audio state
+  // Timer, reveal limit, round target & audio state
   const [sessionTimeLimit, setSessionTimeLimit] = useState<number | null>(rules.timeLimitSeconds);
   const [sessionMaxReveals, setSessionMaxReveals] = useState<number | null>(rules.maxReveals);
+  const [roundTargetImages, setRoundTargetImages] = useState<number | null>(null);
+  const [isRoundSizePickerOpen, setIsRoundSizePickerOpen] = useState(false);
+  const [customRoundSizeInput, setCustomRoundSizeInput] = useState('');
+  const roundPickerRef = useRef<HTMLDivElement | null>(null);
   const [isRoundActive, setIsRoundActive] = useState(false);
   const isRoundActiveRef = useRef(false);
   const roundMaxRevealsRef = useRef<number | null>(rules.maxReveals);
@@ -155,6 +172,12 @@ export function GamePlayView({
   const handleUpdateSessionMaxReveals = useCallback((val: number | null) => {
     roundMaxRevealsRef.current = val;
     setSessionMaxReveals(val);
+  }, []);
+
+  const handleUpdateRoundTargetImages = useCallback((val: number | null) => {
+    setRoundTargetImages(val);
+    setIsRoundSizePickerOpen(false);
+    setCustomRoundSizeInput(val === null ? '' : String(val));
   }, []);
 
   // Multi-image session settlement state
@@ -189,6 +212,7 @@ export function GamePlayView({
   const historyRecordedRef = useRef(false);
   const roundLoggedToSessionRef = useRef(false);
   const teamAwardedRef = useRef(false);
+  const lastMilestoneRef = useRef<number>(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const activeTeam =
@@ -238,17 +262,34 @@ export function GamePlayView({
       }
     };
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isFullscreen && inspectingCell === null && !showSettlementModal) {
-        setIsFullscreen(false);
+      if (e.key === 'Escape') {
+        if (isRoundSizePickerOpen) {
+          setIsRoundSizePickerOpen(false);
+          return;
+        }
+        if (isFullscreen && inspectingCell === null && !showSettlementModal) {
+          setIsFullscreen(false);
+        }
+      }
+    };
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        isRoundSizePickerOpen &&
+        roundPickerRef.current &&
+        !roundPickerRef.current.contains(e.target as Node)
+      ) {
+        setIsRoundSizePickerOpen(false);
       }
     };
     document.addEventListener('fullscreenchange', handleFsChange);
     window.addEventListener('keydown', handleKey);
+    document.addEventListener('mousedown', handleClickOutside);
     return () => {
       document.removeEventListener('fullscreenchange', handleFsChange);
       window.removeEventListener('keydown', handleKey);
+      document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isFullscreen, inspectingCell, showSettlementModal]);
+  }, [isFullscreen, inspectingCell, showSettlementModal, isRoundSizePickerOpen]);
 
   const handleToggleFullscreen = async () => {
     if (!isFullscreen) {
@@ -283,6 +324,7 @@ export function GamePlayView({
       setStatus(startImmediately ? 'PLAYING' : 'READY');
       setFloatingEffects([]);
       setHudPulse(null);
+      setIntervalPrompt(null);
       setHintsUsed(0);
       setUnlockedClues([]);
       setRevealedCharIndices([]);
@@ -302,6 +344,7 @@ export function GamePlayView({
       historyRecordedRef.current = false;
       roundLoggedToSessionRef.current = false;
       teamAwardedRef.current = false;
+      lastMilestoneRef.current = 0;
     },
     [rules.gridSize, rules.initialRevealed, rules.timeLimitSeconds, rules.maxReveals]
   );
@@ -322,6 +365,7 @@ export function GamePlayView({
   const handleStartPlay = () => {
     if (status !== 'READY') return;
     soundEngine.playFlip();
+    setIsRoundSizePickerOpen(false);
     isRoundActiveRef.current = true;
     setIsRoundActive(true);
     roundMaxRevealsRef.current = sessionMaxReveals;
@@ -360,7 +404,22 @@ export function GamePlayView({
     } else if (timerSoundMode === 'always') {
       soundEngine.playTimerTick(false);
     }
-  }, [elapsedSeconds, sessionTimeLimit, status, timerSoundMode, isFullscreen]);
+
+    // Trigger simple time-elapsed reminder every 30 seconds during active gameplay
+    if (elapsedSeconds % 30 === 0 && lastMilestoneRef.current !== elapsedSeconds) {
+      lastMilestoneRef.current = elapsedSeconds;
+      soundEngine.playIntervalChime();
+      const key = Date.now();
+      setIntervalPrompt({ key, seconds: elapsedSeconds });
+      triggerHudPulse(
+        t(`⏱️ 已過 ${elapsedSeconds} 秒`, `⏱️ ${elapsedSeconds}s Elapsed`),
+        'bonus'
+      );
+      window.setTimeout(() => {
+        setIntervalPrompt((curr) => (curr?.key === key ? null : curr));
+      }, 3200);
+    }
+  }, [elapsedSeconds, sessionTimeLimit, status, timerSoundMode, isFullscreen, t, triggerHudPulse]);
 
   // Record history, session result, mark used, and award active team on WON/LOST
   useEffect(() => {
@@ -518,6 +577,9 @@ export function GamePlayView({
     soundEngine.playWrong();
     onMarkLevelUsed(level.id);
 
+    const willReachTarget =
+      roundTargetImages !== null && sessionResults.length + 1 >= roundTargetImages;
+
     if (!roundLoggedToSessionRef.current) {
       roundLoggedToSessionRef.current = true;
       setSessionResults((prev) => [
@@ -538,6 +600,30 @@ export function GamePlayView({
       ]);
     }
 
+    if (willReachTarget) {
+      isRoundActiveRef.current = false;
+      setIsRoundActive(false);
+      historyRecordedRef.current = true;
+      onRecordHistory({
+        id: `${level.id}-${Date.now()}`,
+        levelId: level.id,
+        levelTitle: level.title,
+        answer: level.answer,
+        won: false,
+        score: 0,
+        revealsUsed: playerRevealCount,
+        hintsUsed,
+        guessesUsed: guesses.length,
+        elapsedSeconds,
+        gridSize: rules.gridSize,
+        teamName: teamMode.enabled ? activeTeam?.name : undefined,
+        playedAt: Date.now(),
+      });
+      setStatus('LOST');
+      setShowSettlementModal(true);
+      return;
+    }
+
     setSkipNotice(
       t(
         `已跳過上一題（正確答案：${level.answer}）`,
@@ -549,6 +635,10 @@ export function GamePlayView({
   };
 
   const handleNextImageInSession = () => {
+    if (roundTargetImages !== null && sessionResults.length >= roundTargetImages) {
+      handleEndRound();
+      return;
+    }
     setSkipNotice(null);
     onMarkLevelUsed(level.id);
     autoStartNextRef.current = isRoundActiveRef.current;
@@ -558,6 +648,7 @@ export function GamePlayView({
   const handleEndRound = () => {
     isRoundActiveRef.current = false;
     setIsRoundActive(false);
+    setIsRoundSizePickerOpen(false);
     if (status === 'PLAYING' && !roundLoggedToSessionRef.current) {
       onMarkLevelUsed(level.id);
       roundLoggedToSessionRef.current = true;
@@ -784,7 +875,9 @@ export function GamePlayView({
   const sessionWonCount = sessionResults.filter((r) => r.outcome === 'WON').length;
 
   const arenaWrapperClass = isFullscreen
-    ? 'fixed inset-0 z-40 bg-[#0A1E15] text-[#FAF8F4] flex flex-col justify-between p-2 sm:p-4 overflow-y-auto'
+    ? isDark
+      ? 'fixed inset-0 z-40 bg-[#050507]/95 backdrop-blur-2xl text-[#F5F5F7] flex flex-col justify-between p-2 sm:p-4 overflow-y-auto'
+      : 'fixed inset-0 z-40 bg-[#F2F2F7]/95 backdrop-blur-2xl text-[#1D1D1F] flex flex-col justify-between p-2 sm:p-4 overflow-y-auto'
     : 'max-w-[1440px] mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4';
 
   const controlBarStyle: React.CSSProperties = {
@@ -797,15 +890,13 @@ export function GamePlayView({
       {/* Top Level Context & Compact HUD */}
       <div
         className={`flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${
-          isFullscreen ? 'pb-2 border-b border-[#1E4B35]' : 'pb-3 border-b border-[#E5DFD3]'
+          isFullscreen
+            ? 'pb-2 border-b border-black/10 dark:border-white/10'
+            : 'pb-3 border-b border-black/8 dark:border-white/10'
         }`}
       >
         <div className="space-y-0.5">
-          <div
-            className={`flex flex-wrap items-center gap-2 text-xs ${
-              isFullscreen ? 'text-[#B8CEC2]' : 'text-[#5C605C]'
-            }`}
-          >
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
             <span className="font-mono-num">
               {t('關卡', 'Puzzle')} {String(levelIndex + 1).padStart(2, '0')}/
               {String(totalLevels).padStart(2, '0')}
@@ -817,14 +908,27 @@ export function GamePlayView({
               {rules.gridSize}×{rules.gridSize} (
               {level.imageFit === 'contain' ? t('原圖比例', 'Original Ratio') : '16:9'})
             </span>
+            {roundTargetImages !== null && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono-num font-semibold text-[#B91C1C] dark:text-[#FF6961]">
+                  {t(
+                    `回合第 ${Math.min(
+                      roundTargetImages,
+                      sessionResults.length + (status === 'WON' || status === 'LOST' ? 0 : 1)
+                    )}/${roundTargetImages} 張`,
+                    `Round ${Math.min(
+                      roundTargetImages,
+                      sessionResults.length + (status === 'WON' || status === 'LOST' ? 0 : 1)
+                    )}/${roundTargetImages}`
+                  )}
+                </span>
+              </>
+            )}
             {sessionResults.length > 0 && (
               <>
                 <span aria-hidden="true">·</span>
-                <span
-                  className={`font-mono-num font-medium ${
-                    isFullscreen ? 'text-[#6EE7B7]' : 'text-[#0F7A52]'
-                  }`}
-                >
+                <span className="font-mono-num font-medium text-[#0F7A52] dark:text-[#34D399]">
                   {t(
                     `已答對 ${sessionWonCount}/${sessionResults.length} 張`,
                     `Solved ${sessionWonCount}/${sessionResults.length}`
@@ -841,9 +945,7 @@ export function GamePlayView({
                     setActiveConsoleTab('team');
                     setIsRightPanelOpen(true);
                   }}
-                  className={`font-semibold hover:underline cursor-pointer ${
-                    isFullscreen ? 'text-[#E5C77B]' : 'text-[#B91C1C]'
-                  }`}
+                  className="font-semibold text-[#B91C1C] dark:text-[#E5C77B] hover:underline cursor-pointer"
                 >
                   {activeTeam.name} ({activeTeam.score} {t('分', 'pts')})
                 </button>
@@ -855,18 +957,14 @@ export function GamePlayView({
                 <button
                   type="button"
                   onClick={onOpenRules}
-                  className="text-[#B91C1C] underline underline-offset-2 cursor-pointer"
+                  className="text-[#B91C1C] dark:text-[#FF6961] underline underline-offset-2 cursor-pointer"
                 >
                   {t('全域規則覆寫中', 'Global Rules Active')}
                 </button>
               </>
             )}
           </div>
-          <h1
-            className={`font-display font-bold tracking-tight ${
-              isFullscreen ? 'text-xl sm:text-2xl text-[#FAF8F4]' : 'text-xl sm:text-2xl text-[#14452F]'
-            }`}
-          >
+          <h1 className="font-display font-bold tracking-tight text-xl sm:text-2xl text-[#1D1D1F] dark:text-[#F5F5F7]">
             {status === 'WON' || status === 'LOST'
               ? level.title
               : t(
@@ -878,13 +976,7 @@ export function GamePlayView({
 
         {/* Live Telemetry & Fullscreen / Timer Controls */}
         <div className="flex flex-wrap items-center gap-2">
-          <div
-            className={`relative flex flex-wrap items-center gap-3.5 rounded-xl px-3.5 py-1.5 border ${
-              isFullscreen
-                ? 'bg-[#123223] border-[#255940] text-[#FAF8F4]'
-                : 'bg-white border-[#E5DFD3] text-[#1A1D1B]'
-            }`}
-          >
+          <div className="apple-glass relative flex flex-wrap items-center gap-3.5 rounded-2xl px-3.5 py-1.5 border text-[#1D1D1F] dark:text-[#F5F5F7]">
             {/* Floating HUD Score Pulse */}
             <AnimatePresence>
               {hudPulse && (
@@ -894,7 +986,7 @@ export function GamePlayView({
                   animate={{ opacity: 1, y: -16 }}
                   exit={{ opacity: 0, y: -26 }}
                   transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-                  className={`pointer-events-none absolute -top-3 left-2 px-2 py-0.5 rounded font-mono-num text-[11px] font-bold shadow-sm whitespace-nowrap z-30 ${
+                  className={`pointer-events-none absolute -top-3 left-2 px-2.5 py-0.5 rounded-full font-mono-num text-[11px] font-bold shadow-md whitespace-nowrap z-30 ${
                     hudPulse.tone === 'penalty'
                       ? 'bg-[#B91C1C] text-white'
                       : 'bg-[#0F7A52] text-white'
@@ -906,7 +998,7 @@ export function GamePlayView({
             </AnimatePresence>
 
             <div>
-              <div className={`text-[10px] ${isFullscreen ? 'text-[#A3B8AE]' : 'text-[#5C605C]'}`}>
+              <div className="text-[10px] text-[#6E6E73] dark:text-[#A1A1A6]">
                 {t('即時積分', 'Live Score')}
               </div>
               <div className="font-mono-num text-sm font-semibold flex items-center gap-1">
@@ -916,10 +1008,8 @@ export function GamePlayView({
                     title={t('計時對積分的動態加成或超時扣分', 'Dynamic time bonus or overtime decay')}
                     className={`text-[10px] font-normal ${
                       scoreBreakdown.timeDelta > 0
-                        ? isFullscreen
-                          ? 'text-[#6EE7B7]'
-                          : 'text-[#0F7A52]'
-                        : 'text-[#F87171]'
+                        ? 'text-[#0F7A52] dark:text-[#34D399]'
+                        : 'text-[#DC2626] dark:text-[#F87171]'
                     }`}
                   >
                     ({scoreBreakdown.timeDelta > 0 ? `+${scoreBreakdown.timeDelta}` : scoreBreakdown.timeDelta})
@@ -927,10 +1017,10 @@ export function GamePlayView({
                 )}
               </div>
             </div>
-            <div className={`w-px h-5 ${isFullscreen ? 'bg-[#255940]' : 'bg-[#EAE4D8]'}`} />
+            <div className="w-px h-5 bg-black/10 dark:bg-white/15" />
             <div className="flex items-center gap-1.5">
               <div>
-                <div className={`text-[10px] ${isFullscreen ? 'text-[#A3B8AE]' : 'text-[#5C605C]'}`}>
+                <div className="text-[10px] text-[#6E6E73] dark:text-[#A1A1A6]">
                   {t('可翻格', 'Reveals')}
                 </div>
                 <div className="font-mono-num text-sm font-semibold">
@@ -948,11 +1038,7 @@ export function GamePlayView({
                       e.target.value === 'unlimited' ? null : Number(e.target.value)
                     )
                   }
-                  className={`px-1.5 py-0.5 text-[11px] font-mono-num rounded border cursor-pointer ${
-                    isFullscreen
-                      ? 'bg-[#0C2419] border-[#296347] text-[#E5DFD3]'
-                      : 'bg-[#FAF8F4] border-[#DCD5C7] text-[#374151]'
-                  }`}
+                  className="apple-glass-subtle px-1.5 py-0.5 text-[11px] font-mono-num rounded-lg border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] cursor-pointer"
                 >
                   <option value="unlimited">{t('無限', 'Unlimited')}</option>
                   {[4, 6, 8, 10, 12, 16, 20, 25, 30].map((n) => (
@@ -963,30 +1049,26 @@ export function GamePlayView({
                 </select>
               )}
             </div>
-            <div className={`w-px h-5 ${isFullscreen ? 'bg-[#255940]' : 'bg-[#EAE4D8]'}`} />
+            <div className="w-px h-5 bg-black/10 dark:bg-white/15" />
             <div>
-              <div className={`text-[10px] ${isFullscreen ? 'text-[#A3B8AE]' : 'text-[#5C605C]'}`}>
+              <div className="text-[10px] text-[#6E6E73] dark:text-[#A1A1A6]">
                 {t('機會', 'Guesses')}
               </div>
               <div className="font-mono-num text-sm font-semibold">
                 {remainingGuesses === null ? t('不限', 'Unlim.') : t(`${remainingGuesses}次`, `${remainingGuesses}`)}
               </div>
             </div>
-            <div className={`w-px h-5 ${isFullscreen ? 'bg-[#255940]' : 'bg-[#EAE4D8]'}`} />
+            <div className="w-px h-5 bg-black/10 dark:bg-white/15" />
             <div className="flex items-center gap-2">
               <div>
-                <div
-                  className={`text-[10px] flex items-center gap-1 ${
-                    isFullscreen ? 'text-[#A3B8AE]' : 'text-[#5C605C]'
-                  }`}
-                >
+                <div className="text-[10px] flex items-center gap-1 text-[#6E6E73] dark:text-[#A1A1A6]">
                   <Clock className="w-3 h-3" />
                   {remainingTime !== null ? t('倒數', 'Countdown') : t('計時', 'Timer')}
                 </div>
                 <div
                   className={`font-mono-num text-sm font-semibold ${
                     remainingTime !== null && remainingTime <= 10 && status === 'PLAYING'
-                      ? 'text-[#F87171]'
+                      ? 'text-[#DC2626] dark:text-[#F87171]'
                       : ''
                   }`}
                 >
@@ -1002,11 +1084,7 @@ export function GamePlayView({
                     setElapsedSeconds(0);
                     setSessionTimeLimit(val === 'none' ? null : Number(val));
                   }}
-                  className={`px-1.5 py-0.5 text-[11px] font-mono-num rounded border cursor-pointer ${
-                    isFullscreen
-                      ? 'bg-[#0C2419] border-[#296347] text-[#E5DFD3]'
-                      : 'bg-[#FAF8F4] border-[#DCD5C7] text-[#374151]'
-                  }`}
+                  className="apple-glass-subtle px-1.5 py-0.5 text-[11px] font-mono-num rounded-lg border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] cursor-pointer"
                 >
                   <option value="none">{t('正計時', 'Stopwatch')}</option>
                   <option value="30">30s</option>
@@ -1024,7 +1102,7 @@ export function GamePlayView({
                 type="button"
                 onClick={toggleLang}
                 title={t('切換為英文介面', 'Switch to Traditional Chinese')}
-                className="px-2.5 py-2 rounded-lg border bg-[#123223] border-[#255940] text-[#E5DFD3] hover:bg-[#1A4531] cursor-pointer transition-colors flex items-center gap-1 text-xs font-semibold whitespace-nowrap"
+                className="apple-glass px-2.5 py-2 rounded-xl border text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-white/90 dark:hover:bg-white/15 cursor-pointer transition-colors flex items-center gap-1 text-xs font-semibold whitespace-nowrap"
               >
                 <Globe className="w-3.5 h-3.5" />
                 <span>{lang === 'zh-TW' ? 'EN' : '繁中'}</span>
@@ -1033,10 +1111,20 @@ export function GamePlayView({
 
             <button
               type="button"
+              onClick={toggleTheme}
+              title={isDark ? t('切換亮色主題', 'Switch to Light Mode') : t('切換暗黑主題', 'Switch to Dark Mode')}
+              aria-label={isDark ? t('切換亮色主題', 'Switch to Light Mode') : t('切換暗黑主題', 'Switch to Dark Mode')}
+              className="apple-glass p-2 rounded-xl border text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-white/90 dark:hover:bg-white/15 cursor-pointer transition-colors"
+            >
+              {isDark ? <Sun className="w-4 h-4 text-[#FBBF24]" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
               onClick={handleToggleFullscreen}
               title={isFullscreen ? t('退出全螢幕', 'Exit Fullscreen') : t('全螢幕放大遊玩', 'Fullscreen Mode')}
               aria-label={isFullscreen ? t('退出全螢幕', 'Exit Fullscreen') : t('全螢幕放大遊玩', 'Fullscreen Mode')}
-              className={`px-2.5 py-2 rounded-lg border cursor-pointer transition-colors flex items-center gap-1 text-xs font-semibold whitespace-nowrap ${
+              className={`px-3 py-2 rounded-xl border cursor-pointer transition-colors flex items-center gap-1 text-xs font-semibold whitespace-nowrap shadow-xs ${
                 isFullscreen
                   ? 'bg-[#B91C1C] border-[#B91C1C] text-white hover:bg-[#991B1B]'
                   : 'bg-[#14452F] border-[#14452F] text-white hover:bg-[#0F3625]'
@@ -1060,11 +1148,7 @@ export function GamePlayView({
               onClick={handleCycleTimerSound}
               title={timerSoundLabel}
               aria-label={timerSoundLabel}
-              className={`px-2.5 py-2 rounded-lg border cursor-pointer transition-colors flex items-center gap-1 text-xs whitespace-nowrap ${
-                isFullscreen
-                  ? 'bg-[#123223] border-[#255940] text-[#E5DFD3] hover:bg-[#1A4531]'
-                  : 'bg-white border-[#E5DFD3] text-[#374151] hover:bg-[#F3EFE6]'
-              }`}
+              className="apple-glass px-2.5 py-2 rounded-xl border text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-white/90 dark:hover:bg-white/15 cursor-pointer transition-colors flex items-center gap-1 text-xs whitespace-nowrap"
             >
               {timerSoundMode === 'off' ? (
                 <BellOff className="w-3.5 h-3.5 opacity-60" />
@@ -1085,11 +1169,7 @@ export function GamePlayView({
               onClick={handleToggleMute}
               aria-label={muted ? t('開啟音效', 'Unmute audio') : t('靜音', 'Mute audio')}
               title={muted ? t('開啟音效', 'Unmute audio') : t('靜音', 'Mute audio')}
-              className={`p-2 rounded-lg border cursor-pointer transition-colors ${
-                isFullscreen
-                  ? 'bg-[#123223] border-[#255940] text-[#E5DFD3] hover:bg-[#1A4531]'
-                  : 'bg-white border-[#E5DFD3] text-[#374151] hover:bg-[#F3EFE6]'
-              }`}
+              className="apple-glass p-2 rounded-xl border text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-white/90 dark:hover:bg-white/15 cursor-pointer transition-colors"
             >
               {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
             </button>
@@ -1099,11 +1179,7 @@ export function GamePlayView({
               onClick={() => initLevelState(false, isRoundActive)}
               aria-label={t('重置本題', 'Reset puzzle')}
               title={t('重置本題', 'Reset puzzle')}
-              className={`p-2 rounded-lg border cursor-pointer transition-colors ${
-                isFullscreen
-                  ? 'bg-[#123223] border-[#255940] text-[#E5DFD3] hover:bg-[#1A4531]'
-                  : 'bg-white border-[#E5DFD3] text-[#374151] hover:bg-[#F3EFE6]'
-              }`}
+              className="apple-glass p-2 rounded-xl border text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-white/90 dark:hover:bg-white/15 cursor-pointer transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
@@ -1113,11 +1189,7 @@ export function GamePlayView({
               onClick={() => onSelectPrevLevel()}
               aria-label={t('上一關', 'Previous puzzle')}
               title={t('上一關', 'Previous puzzle')}
-              className={`p-2 rounded-lg border cursor-pointer transition-colors ${
-                isFullscreen
-                  ? 'bg-[#123223] border-[#255940] text-[#E5DFD3] hover:bg-[#1A4531]'
-                  : 'bg-white border-[#E5DFD3] text-[#374151] hover:bg-[#F3EFE6]'
-              }`}
+              className="apple-glass p-2 rounded-xl border text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-white/90 dark:hover:bg-white/15 cursor-pointer transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
@@ -1127,11 +1199,7 @@ export function GamePlayView({
               onClick={() => onSelectNextLevel()}
               aria-label={t('下一關', 'Next puzzle')}
               title={t('下一關', 'Next puzzle')}
-              className={`p-2 rounded-lg border cursor-pointer transition-colors ${
-                isFullscreen
-                  ? 'bg-[#123223] border-[#255940] text-[#E5DFD3] hover:bg-[#1A4531]'
-                  : 'bg-white border-[#E5DFD3] text-[#374151] hover:bg-[#F3EFE6]'
-              }`}
+              className="apple-glass p-2 rounded-xl border text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-white/90 dark:hover:bg-white/15 cursor-pointer transition-colors"
             >
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -1141,13 +1209,7 @@ export function GamePlayView({
 
       {/* Non-blocking Skip Notice */}
       {skipNotice && (
-        <div
-          className={`px-4 py-2 rounded-lg border text-xs flex items-center justify-between gap-3 ${
-            isFullscreen
-              ? 'bg-[#123223] border-[#255940] text-[#FAF8F4]'
-              : 'bg-white border-[#E5DFD3] text-[#1A1D1B]'
-          }`}
-        >
+        <div className="apple-glass px-4 py-2 rounded-xl border text-xs text-[#1D1D1F] dark:text-[#F5F5F7] flex items-center justify-between gap-3">
           <span>{skipNotice}</span>
           <button
             type="button"
@@ -1175,6 +1237,7 @@ export function GamePlayView({
             imageFit={level.imageFit}
             boardAspectRatio={boardAspectRatio}
             title={level.title}
+            answer={level.answer}
             gridSize={rules.gridSize}
             revealedCells={revealedCells}
             cellMacroZoom={rules.cellMacroZoom}
@@ -1185,6 +1248,9 @@ export function GamePlayView({
             isFullscreen={isFullscreen}
             sessionMaxReveals={sessionMaxReveals}
             onChangeMaxReveals={isRoundActive ? undefined : handleUpdateSessionMaxReveals}
+            roundTargetImages={roundTargetImages}
+            onChangeRoundTargetImages={isRoundActive ? undefined : handleUpdateRoundTargetImages}
+            intervalPrompt={intervalPrompt}
             onStartPlay={handleStartPlay}
             onRevealCell={handleRevealCell}
             onInspectCell={handleInspectCell}
@@ -1193,55 +1259,156 @@ export function GamePlayView({
           {/* Manual Control Bar matching board width */}
           <div
             style={controlBarStyle}
-            className={`mx-auto rounded-xl border p-2 flex flex-wrap items-center justify-between gap-2 ${
-              isFullscreen
-                ? 'bg-[#123223] border-[#255940]'
-                : 'bg-white border-[#E5DFD3]'
-            }`}
+            className="apple-glass mx-auto rounded-2xl border p-2.5 flex flex-wrap items-center justify-between gap-2"
           >
             <div className="flex flex-wrap items-center gap-2">
               {status === 'READY' && (
                 <button
                   type="button"
                   onClick={handleStartPlay}
-                  className="px-4 py-1.5 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                  className="px-4 py-1.5 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shadow-xs"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
                   {t('開始遊玩', 'Start Game')}
                 </button>
               )}
 
+              {status === 'READY' && !isRoundActive && (
+                <div className="relative" ref={roundPickerRef}>
+                  <button
+                    type="button"
+                    onClick={() => setIsRoundSizePickerOpen((prev) => !prev)}
+                    aria-expanded={isRoundSizePickerOpen}
+                    className={`px-3.5 py-1.5 rounded-xl border text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                      roundTargetImages !== null
+                        ? 'bg-[#FEF3C7]/85 dark:bg-[#F59E0B]/20 border-[#D97706]/40 text-[#92400E] dark:text-[#FBBF24] hover:bg-[#FDE68A]/90 dark:hover:bg-[#F59E0B]/30'
+                        : 'apple-glass-subtle border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-white/80 dark:hover:bg-white/15'
+                    }`}
+                  >
+                    <Layers className="w-3.5 h-3.5" />
+                    <span>
+                      {roundTargetImages === null
+                        ? t('回合張數：不限', 'Round Size: Unlimited')
+                        : t(`回合張數：${roundTargetImages} 張`, `Round Size: ${roundTargetImages}`)}
+                    </span>
+                    <ChevronDown className="w-3.5 h-3.5 opacity-80" />
+                  </button>
+
+                  {isRoundSizePickerOpen && (
+                    <div className="apple-glass absolute bottom-full left-0 mb-2 w-72 rounded-2xl border p-3.5 shadow-2xl z-30 space-y-3 text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold">
+                          {t('選擇每回合圖片張數', 'Images per Round')}
+                        </span>
+                        <span className="text-[11px] text-[#6E6E73] dark:text-[#A1A1A6] font-mono-num">
+                          {t(`題庫尚餘 ${totalLevels} 張`, `${totalLevels} available`)}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-5 gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleUpdateRoundTargetImages(null)}
+                          className={`col-span-2 px-2 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
+                            roundTargetImages === null
+                              ? 'bg-[#B91C1C] border-[#B91C1C] text-white'
+                              : 'apple-glass-subtle border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-white/80 dark:hover:bg-white/15'
+                          }`}
+                        >
+                          {t('不限', 'Unlimited')}
+                        </button>
+                        {[1, 2, 3, 5, 8, 10, 12, 15].map((count) => (
+                          <button
+                            key={count}
+                            type="button"
+                            onClick={() => handleUpdateRoundTargetImages(count)}
+                            className={`px-2 py-1.5 rounded-xl text-xs font-mono-num font-semibold border cursor-pointer transition-colors ${
+                              roundTargetImages === count
+                                ? 'bg-[#B91C1C] border-[#B91C1C] text-white'
+                                : 'apple-glass-subtle border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-white/80 dark:hover:bg-white/15'
+                            }`}
+                          >
+                            {count}
+                          </button>
+                        ))}
+                      </div>
+
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const parsed = Number.parseInt(customRoundSizeInput, 10);
+                          if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= 99) {
+                            handleUpdateRoundTargetImages(parsed);
+                          }
+                        }}
+                        className="flex items-center gap-1.5 pt-2 border-t border-black/10 dark:border-white/10"
+                      >
+                        <input
+                          type="number"
+                          min={1}
+                          max={99}
+                          value={customRoundSizeInput}
+                          onChange={(e) => setCustomRoundSizeInput(e.target.value)}
+                          placeholder={t('自訂張數 (1-99)', 'Custom (1-99)')}
+                          className="apple-glass-subtle flex-1 min-w-0 px-2.5 py-1.5 text-xs font-mono-num rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          className="px-3 py-1.5 rounded-xl bg-[#14452F] hover:bg-[#0F3625] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+                        >
+                          {t('套用', 'Apply')}
+                        </button>
+                      </form>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {status === 'PLAYING' && (
                 <button
                   type="button"
                   onClick={handleManualCorrect}
-                  className="px-4 py-1.5 rounded-lg bg-[#0F7A52] hover:bg-[#0B6141] text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                  className="px-4 py-1.5 rounded-xl bg-[#0F7A52] hover:bg-[#0B6141] text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shadow-xs"
                 >
                   <Check className="w-4 h-4" />
                   {t('答對了', 'Correct')}
                 </button>
               )}
 
-              {(status === 'WON' || status === 'LOST') && (
-                <button
-                  type="button"
-                  onClick={handleNextImageInSession}
-                  className="px-4 py-1.5 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
-                >
-                  <ArrowRight className="w-4 h-4" />
-                  {t('下一張圖片', 'Next Image')}
-                </button>
-              )}
+              {(status === 'WON' || status === 'LOST') &&
+                (roundTargetImages !== null && sessionResults.length >= roundTargetImages ? (
+                  <button
+                    type="button"
+                    onClick={handleEndRound}
+                    className="px-4 py-1.5 rounded-xl bg-[#C89B3C] hover:bg-[#B4892E] text-[#111315] text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    <Flag className="w-4 h-4" />
+                    {t(
+                      `查看回合結算 (${sessionResults.length}/${roundTargetImages})`,
+                      `Round Summary (${sessionResults.length}/${roundTargetImages})`
+                    )}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleNextImageInSession}
+                    className="px-4 py-1.5 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                  >
+                    <ArrowRight className="w-4 h-4" />
+                    {roundTargetImages !== null
+                      ? t(
+                          `下一張圖片 (${Math.min(roundTargetImages, sessionResults.length + 1)}/${roundTargetImages})`,
+                          `Next Image (${Math.min(roundTargetImages, sessionResults.length + 1)}/${roundTargetImages})`
+                        )
+                      : t('下一張圖片', 'Next Image')}
+                  </button>
+                ))}
 
               {(status === 'READY' || status === 'PLAYING') && (
                 <button
                   type="button"
                   onClick={handleSkipLevel}
-                  className={`px-3.5 py-1.5 rounded-lg border text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
-                    isFullscreen
-                      ? 'border-[#296347] bg-[#17402D] text-[#FAF8F4] hover:bg-[#1F543B]'
-                      : 'border-[#DCD5C7] bg-[#FAF8F4] text-[#1A1D1B] hover:bg-[#EFEAE0]'
-                  }`}
+                  className="apple-glass-subtle px-3.5 py-1.5 rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-white/80 dark:hover:bg-white/15 text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
                 >
                   <SkipForward className="w-3.5 h-3.5" />
                   {t('跳過', 'Skip')}
@@ -1252,11 +1419,7 @@ export function GamePlayView({
                 <button
                   type="button"
                   onClick={() => initLevelState(true, true)}
-                  className={`px-3.5 py-1.5 rounded-lg border text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
-                    isFullscreen
-                      ? 'border-[#296347] bg-[#17402D] text-[#FAF8F4] hover:bg-[#1F543B]'
-                      : 'border-[#DCD5C7] bg-[#FAF8F4] text-[#1A1D1B] hover:bg-[#EFEAE0]'
-                  }`}
+                  className="apple-glass-subtle px-3.5 py-1.5 rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-white/80 dark:hover:bg-white/15 text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   {t('重玩這張', 'Replay')}
@@ -1267,10 +1430,8 @@ export function GamePlayView({
                 <span
                   className={`text-xs font-semibold px-2 ${
                     status === 'WON'
-                      ? isFullscreen
-                        ? 'text-[#6EE7B7]'
-                        : 'text-[#0F7A52]'
-                      : 'text-[#F87171]'
+                      ? 'text-[#0F7A52] dark:text-[#34D399]'
+                      : 'text-[#DC2626] dark:text-[#F87171]'
                   }`}
                 >
                   {t('答案：', 'Answer: ')}
@@ -1282,11 +1443,7 @@ export function GamePlayView({
             <button
               type="button"
               onClick={handleEndRound}
-              className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ml-auto ${
-                isFullscreen
-                  ? 'bg-[#C89B3C] hover:bg-[#B4892E] text-[#0A1E15]'
-                  : 'bg-[#14452F] hover:bg-[#0E3322] text-white'
-              }`}
+              className="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ml-auto bg-[#14452F] hover:bg-[#0E3322] dark:bg-[#E5C77B] dark:hover:bg-[#D4B568] text-white dark:text-[#111315]"
             >
               <Flag className="w-3.5 h-3.5" />
               {t('結束回合', 'End Round')}
@@ -1298,11 +1455,7 @@ export function GamePlayView({
         {!isRightPanelOpen ? (
           <aside
             aria-label={t('精簡功能工具列', 'Compact toolbar')}
-            className={`rounded-xl border p-1.5 flex lg:flex-col items-center justify-between lg:justify-start gap-1.5 overflow-x-auto lg:overflow-visible ${
-              isFullscreen
-                ? 'bg-[#123223] border-[#255940]'
-                : 'bg-white border-[#E5DFD3]'
-            }`}
+            className="apple-glass rounded-2xl border p-1.5 flex lg:flex-col items-center justify-between lg:justify-start gap-1.5 overflow-x-auto lg:overflow-visible"
           >
             <button
               type="button"
@@ -1311,7 +1464,7 @@ export function GamePlayView({
                 setIsRightPanelOpen(true);
               }}
               title={t('展開作答與提示面板', 'Expand guess & hints panel')}
-              className="w-12 lg:w-full py-2 px-1 rounded-lg bg-[#14452F] text-white hover:bg-[#1B593D] flex flex-col items-center gap-0.5 cursor-pointer transition-colors shrink-0"
+              className="w-12 lg:w-full py-2 px-1 rounded-xl bg-[#14452F] text-white hover:bg-[#1B593D] flex flex-col items-center gap-0.5 cursor-pointer transition-colors shrink-0"
             >
               <PanelRightOpen className="w-4 h-4" />
               <span className="text-[10px] font-medium whitespace-nowrap">
@@ -1327,7 +1480,7 @@ export function GamePlayView({
                 window.setTimeout(() => inputRef.current?.focus(), 60);
               }}
               title={t('輸入答案作答', 'Type an answer')}
-              className="w-12 lg:w-full py-2 px-1 rounded-lg bg-[#B91C1C] text-white hover:bg-[#991B1B] flex flex-col items-center gap-0.5 cursor-pointer transition-colors shrink-0"
+              className="w-12 lg:w-full py-2 px-1 rounded-xl bg-[#B91C1C] text-white hover:bg-[#991B1B] flex flex-col items-center gap-0.5 cursor-pointer transition-colors shrink-0"
             >
               <Send className="w-4 h-4" />
               <span className="text-[10px] font-semibold whitespace-nowrap">
@@ -1335,11 +1488,7 @@ export function GamePlayView({
               </span>
             </button>
 
-            <div
-              className={`w-px h-7 lg:w-full lg:h-px shrink-0 ${
-                isFullscreen ? 'bg-[#255940]' : 'bg-[#EAE4D8]'
-              }`}
-            />
+            <div className="w-px h-7 lg:w-full lg:h-px shrink-0 bg-black/10 dark:bg-white/10" />
 
             <button
               type="button"
@@ -1349,13 +1498,9 @@ export function GamePlayView({
                 `文字線索 (${unlockedClues.length}/${availableCustomClues.length})`,
                 `Text Clue (${unlockedClues.length}/${availableCustomClues.length})`
               )}
-              className={`w-12 lg:w-full py-2 px-1 rounded-lg disabled:opacity-40 flex flex-col items-center gap-0.5 cursor-pointer transition-colors shrink-0 ${
-                isFullscreen
-                  ? 'text-[#FAF8F4] hover:bg-[#1A4531]'
-                  : 'text-[#1A1D1B] hover:bg-[#FAF8F4]'
-              }`}
+              className="w-12 lg:w-full py-2 px-1 rounded-xl disabled:opacity-40 flex flex-col items-center gap-0.5 cursor-pointer transition-colors shrink-0 text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/5 dark:hover:bg-white/10"
             >
-              <HelpCircle className="w-4 h-4 text-[#B91C1C]" />
+              <HelpCircle className="w-4 h-4 text-[#B91C1C] dark:text-[#FF6961]" />
               <span className="text-[10px] font-medium whitespace-nowrap">
                 {t('線索', 'Clue')}
               </span>
@@ -1371,13 +1516,9 @@ export function GamePlayView({
               disabled={!canUsePatternHint && !patternUnlocked}
               onClick={() => handleUsePatternHint(true)}
               title={t('字數與提示字元', 'Word length & letter reveal')}
-              className={`w-12 lg:w-full py-2 px-1 rounded-lg disabled:opacity-40 flex flex-col items-center gap-0.5 cursor-pointer transition-colors shrink-0 ${
-                isFullscreen
-                  ? 'text-[#FAF8F4] hover:bg-[#1A4531]'
-                  : 'text-[#1A1D1B] hover:bg-[#FAF8F4]'
-              }`}
+              className="w-12 lg:w-full py-2 px-1 rounded-xl disabled:opacity-40 flex flex-col items-center gap-0.5 cursor-pointer transition-colors shrink-0 text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/5 dark:hover:bg-white/10"
             >
-              <Type className="w-4 h-4 text-[#B91C1C]" />
+              <Type className="w-4 h-4 text-[#B91C1C] dark:text-[#FF6961]" />
               <span className="text-[10px] font-medium whitespace-nowrap">
                 {t('字數', 'Letters')}
               </span>
@@ -1391,11 +1532,7 @@ export function GamePlayView({
                 `智慧開格（剩餘提示 ${remainingHints} 次）`,
                 `Random Tile Reveal (${remainingHints} hints left)`
               )}
-              className={`w-12 lg:w-full py-2 px-1 rounded-lg disabled:opacity-40 flex flex-col items-center gap-0.5 cursor-pointer transition-colors shrink-0 ${
-                isFullscreen
-                  ? 'text-[#FAF8F4] hover:bg-[#1A4531]'
-                  : 'text-[#1A1D1B] hover:bg-[#FAF8F4]'
-              }`}
+              className="w-12 lg:w-full py-2 px-1 rounded-xl disabled:opacity-40 flex flex-col items-center gap-0.5 cursor-pointer transition-colors shrink-0 text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/5 dark:hover:bg-white/10"
             >
               <Sparkles className="w-4 h-4 text-[#C89B3C]" />
               <span className="text-[10px] font-medium whitespace-nowrap">
@@ -1403,11 +1540,7 @@ export function GamePlayView({
               </span>
             </button>
 
-            <div
-              className={`w-px h-7 lg:w-full lg:h-px shrink-0 ${
-                isFullscreen ? 'bg-[#255940]' : 'bg-[#EAE4D8]'
-              }`}
-            />
+            <div className="w-px h-7 lg:w-full lg:h-px shrink-0 bg-black/10 dark:bg-white/10" />
 
             <button
               type="button"
@@ -1416,12 +1549,10 @@ export function GamePlayView({
                 setIsRightPanelOpen(true);
               }}
               title={t('分隊計分板', 'Team Scoreboard')}
-              className={`w-12 lg:w-full py-2 px-1 rounded-lg flex flex-col items-center gap-0.5 cursor-pointer transition-colors shrink-0 ${
+              className={`w-12 lg:w-full py-2 px-1 rounded-xl flex flex-col items-center gap-0.5 cursor-pointer transition-colors shrink-0 ${
                 teamMode.enabled
-                  ? 'bg-[#B91C1C]/15 text-[#B91C1C]'
-                  : isFullscreen
-                  ? 'text-[#FAF8F4] hover:bg-[#1A4531]'
-                  : 'text-[#374151] hover:bg-[#FAF8F4]'
+                  ? 'bg-[#B91C1C]/15 text-[#B91C1C] dark:text-[#FF6961]'
+                  : 'text-[#1D1D1F] dark:text-[#F5F5F7] hover:bg-black/5 dark:hover:bg-white/10'
               }`}
             >
               <Users className="w-4 h-4" />
@@ -1432,16 +1563,16 @@ export function GamePlayView({
           </aside>
         ) : (
           /* Expanded Right Console */
-          <aside className="space-y-4 text-[#1A1D1B]">
-            <div className="flex items-center justify-between gap-2 bg-white rounded-xl border border-[#E5DFD3] p-1.5">
+          <aside className="space-y-4 text-[#1D1D1F] dark:text-[#F5F5F7]">
+            <div className="apple-glass flex items-center justify-between gap-2 rounded-2xl border p-1.5">
               <div className="flex items-center gap-1 flex-1">
                 <button
                   type="button"
                   onClick={() => setActiveConsoleTab('play')}
-                  className={`flex-1 py-1.5 px-3 text-xs font-semibold rounded-lg cursor-pointer transition-colors whitespace-nowrap ${
+                  className={`flex-1 py-1.5 px-3 text-xs font-semibold rounded-xl cursor-pointer transition-colors whitespace-nowrap ${
                     activeConsoleTab === 'play'
                       ? 'bg-[#14452F] text-white'
-                      : 'text-[#5C605C] hover:text-[#14452F]'
+                      : 'text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]'
                   }`}
                 >
                   {t('猜題與提示', 'Guess & Hints')}
@@ -1449,10 +1580,10 @@ export function GamePlayView({
                 <button
                   type="button"
                   onClick={() => setActiveConsoleTab('team')}
-                  className={`flex-1 py-1.5 px-3 text-xs font-semibold rounded-lg cursor-pointer transition-colors whitespace-nowrap ${
+                  className={`flex-1 py-1.5 px-3 text-xs font-semibold rounded-xl cursor-pointer transition-colors whitespace-nowrap ${
                     activeConsoleTab === 'team'
                       ? 'bg-[#14452F] text-white'
-                      : 'text-[#5C605C] hover:text-[#14452F]'
+                      : 'text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]'
                   }`}
                 >
                   {t('分隊計分', 'Teams')} {teamMode.enabled ? `(${teamMode.teams.length})` : ''}
@@ -1463,7 +1594,7 @@ export function GamePlayView({
                 onClick={() => setIsRightPanelOpen(false)}
                 title={t('縮至最細工具列', 'Collapse to compact dock')}
                 aria-label={t('收合右側面板', 'Collapse right panel')}
-                className="p-1.5 rounded-lg text-[#5C605C] hover:text-[#14452F] hover:bg-[#FAF8F4] cursor-pointer transition-colors shrink-0"
+                className="p-1.5 rounded-xl text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7] hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer transition-colors shrink-0"
               >
                 <PanelRightClose className="w-4 h-4" />
               </button>
@@ -1478,17 +1609,17 @@ export function GamePlayView({
               <div className="space-y-4">
                 {(status === 'WON' || status === 'LOST') && (
                   <div
-                    className={`rounded-xl border p-4 space-y-3 ${
+                    className={`rounded-2xl border p-4 space-y-3 backdrop-blur-2xl ${
                       status === 'WON'
-                        ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
-                        : 'bg-[#FEF2F2] border-[#FECACA] text-[#991B1B]'
+                        ? 'bg-[#ECFDF5]/85 dark:bg-[#064E3B]/60 border-[#A7F3D0] dark:border-[#34D399]/35 text-[#065F46] dark:text-[#D1FAE5]'
+                        : 'bg-[#FEF2F2]/85 dark:bg-[#7F1D1D]/55 border-[#FECACA] dark:border-[#F87171]/35 text-[#991B1B] dark:text-[#FEE2E2]'
                     }`}
                   >
                     <div className="flex items-start gap-2.5">
                       {status === 'WON' ? (
-                        <CheckCircle2 className="w-5 h-5 shrink-0 text-[#0F7A52] mt-0.5" />
+                        <CheckCircle2 className="w-5 h-5 shrink-0 text-[#0F7A52] dark:text-[#34D399] mt-0.5" />
                       ) : (
-                        <XCircle className="w-5 h-5 shrink-0 text-[#B91C1C] mt-0.5" />
+                        <XCircle className="w-5 h-5 shrink-0 text-[#B91C1C] dark:text-[#F87171] mt-0.5" />
                       )}
                       <div className="space-y-1">
                         <h2 className="text-base font-bold">
@@ -1544,15 +1675,15 @@ export function GamePlayView({
                   key={wrongShakeKey}
                   animate={wrongShakeKey > 0 ? { x: [0, -6, 6, -4, 4, 0] } : false}
                   transition={{ duration: 0.25 }}
-                  className="bg-white rounded-xl border border-[#E5DFD3] p-4 space-y-3"
+                  className="apple-glass rounded-2xl border p-4 space-y-3"
                 >
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-semibold text-[#14452F]">
+                    <h2 className="text-sm font-semibold text-[#14452F] dark:text-[#6EE7B7]">
                       {teamMode.enabled && activeTeam
                         ? t(`${activeTeam.name} 作答`, `${activeTeam.name}'s Guess`)
                         : t('輸入你的猜測', 'Enter Your Guess')}
                     </h2>
-                    <span className="text-xs text-[#5C605C] font-mono-num">
+                    <span className="text-xs text-[#6E6E73] dark:text-[#A1A1A6] font-mono-num">
                       {t(
                         `已開 ${status === 'READY' ? 0 : revealedCells.length}/${totalCells} 格`,
                         `Opened ${status === 'READY' ? 0 : revealedCells.length}/${totalCells}`
@@ -1574,18 +1705,18 @@ export function GamePlayView({
                           ? t('輸入答案名稱…', 'Type answer…')
                           : t('本題已結束', 'Puzzle ended')
                       }
-                      className="flex-1 min-w-0 px-3 py-2 text-sm rounded-lg border border-[#DCD5C7] bg-[#FAF8F4] text-[#1A1D1B] placeholder:text-[#8E939E] focus:outline-none focus:border-[#B91C1C] focus:bg-white disabled:opacity-60"
+                      className="apple-glass-subtle flex-1 min-w-0 px-3 py-2 text-sm rounded-xl border border-black/10 dark:border-white/15 text-[#1D1D1F] dark:text-[#F5F5F7] placeholder:text-[#8E8E93] focus:outline-none focus:border-[#B91C1C] disabled:opacity-60"
                     />
                     <button
                       type="submit"
                       disabled={status !== 'PLAYING' || !guessInput.trim()}
-                      className="px-3.5 py-2 text-sm font-semibold rounded-lg bg-[#B91C1C] text-white hover:bg-[#991B1B] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                      className="px-3.5 py-2 text-sm font-semibold rounded-xl bg-[#B91C1C] text-white hover:bg-[#991B1B] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer transition-colors whitespace-nowrap shrink-0"
                     >
                       {t('猜猜看', 'Submit')}
                     </button>
                   </form>
 
-                  <p className="text-[11px] text-[#5C605C]">
+                  <p className="text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">
                     {t(
                       `每翻開 1 格扣 ${rules.revealPenalty} 分 · 提示 -${rules.hintPenalty} 分 · `,
                       `-${rules.revealPenalty} pts per flip · Hint -${rules.hintPenalty} pts · `
@@ -1599,14 +1730,14 @@ export function GamePlayView({
                   </p>
 
                   {guesses.length > 0 && (
-                    <div className="pt-2.5 border-t border-[#EAE4D8] space-y-2 max-h-36 overflow-y-auto">
+                    <div className="pt-2.5 border-t border-black/10 dark:border-white/10 space-y-2 max-h-36 overflow-y-auto">
                       {guesses.map((g, i) => (
                         <div
                           key={`${g.timestamp}-${i}`}
-                          className={`px-3 py-2 rounded-lg text-xs border ${
+                          className={`px-3 py-2 rounded-xl text-xs border ${
                             g.isCorrect
-                              ? 'bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]'
-                              : 'bg-[#FAF8F4] border-[#E5DFD3] text-[#374151]'
+                              ? 'bg-[#ECFDF5]/85 dark:bg-[#064E3B]/55 border-[#A7F3D0] dark:border-[#34D399]/35 text-[#065F46] dark:text-[#D1FAE5]'
+                              : 'apple-glass-subtle border-black/8 dark:border-white/10 text-[#1D1D1F] dark:text-[#F5F5F7]'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 font-semibold">
@@ -1624,13 +1755,13 @@ export function GamePlayView({
                 </motion.div>
 
                 {/* Hint Panel */}
-                <div className="bg-white rounded-xl border border-[#E5DFD3] p-4 space-y-3">
+                <div className="apple-glass rounded-2xl border p-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-semibold text-[#14452F] flex items-center gap-1.5">
-                      <Lightbulb className="w-4 h-4 text-[#B91C1C]" />
+                    <h2 className="text-sm font-semibold text-[#14452F] dark:text-[#6EE7B7] flex items-center gap-1.5">
+                      <Lightbulb className="w-4 h-4 text-[#B91C1C] dark:text-[#FF6961]" />
                       {t('趣味提示工具箱', 'Hint Toolbox')}
                     </h2>
-                    <span className="text-xs text-[#5C605C] font-mono-num">
+                    <span className="text-xs text-[#6E6E73] dark:text-[#A1A1A6] font-mono-num">
                       {t(`剩餘 ${remainingHints}/${rules.maxHints} 次`, `${remainingHints}/${rules.maxHints} left`)}
                     </span>
                   </div>
@@ -1640,13 +1771,13 @@ export function GamePlayView({
                       type="button"
                       disabled={!canUseClueHint}
                       onClick={() => handleUseClueHint(false)}
-                      className="px-2.5 py-2 rounded-lg border border-[#DCD5C7] bg-[#FAF8F4] hover:bg-[#EFEAE0] disabled:opacity-40 disabled:cursor-not-allowed text-left cursor-pointer transition-colors"
+                      className="apple-glass-subtle px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/15 hover:bg-white/80 dark:hover:bg-white/15 disabled:opacity-40 disabled:cursor-not-allowed text-left cursor-pointer transition-colors"
                     >
-                      <div className="flex items-center gap-1 text-xs font-semibold text-[#1A1D1B]">
-                        <HelpCircle className="w-3.5 h-3.5 text-[#B91C1C] shrink-0" />
+                      <div className="flex items-center gap-1 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                        <HelpCircle className="w-3.5 h-3.5 text-[#B91C1C] dark:text-[#FF6961] shrink-0" />
                         <span className="truncate">{t('線索', 'Clue')}</span>
                       </div>
-                      <div className="text-[11px] text-[#5C605C] mt-0.5 font-mono-num">
+                      <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5 font-mono-num">
                         {unlockedClues.length}/{availableCustomClues.length}
                       </div>
                     </button>
@@ -1655,13 +1786,13 @@ export function GamePlayView({
                       type="button"
                       disabled={!canUsePatternHint}
                       onClick={() => handleUsePatternHint(false)}
-                      className="px-2.5 py-2 rounded-lg border border-[#DCD5C7] bg-[#FAF8F4] hover:bg-[#EFEAE0] disabled:opacity-40 disabled:cursor-not-allowed text-left cursor-pointer transition-colors"
+                      className="apple-glass-subtle px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/15 hover:bg-white/80 dark:hover:bg-white/15 disabled:opacity-40 disabled:cursor-not-allowed text-left cursor-pointer transition-colors"
                     >
-                      <div className="flex items-center gap-1 text-xs font-semibold text-[#1A1D1B]">
-                        <Type className="w-3.5 h-3.5 text-[#B91C1C] shrink-0" />
+                      <div className="flex items-center gap-1 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                        <Type className="w-3.5 h-3.5 text-[#B91C1C] dark:text-[#FF6961] shrink-0" />
                         <span className="truncate">{t('字元', 'Letters')}</span>
                       </div>
-                      <div className="text-[11px] text-[#5C605C] mt-0.5">
+                      <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5">
                         {patternUnlocked ? t('再顯1字', '+1 Letter') : t('顯示字數', 'Show Length')}
                       </div>
                     </button>
@@ -1670,29 +1801,29 @@ export function GamePlayView({
                       type="button"
                       disabled={!canUseLuckyRevealHint}
                       onClick={handleUseLuckyReveal}
-                      className="px-2.5 py-2 rounded-lg border border-[#DCD5C7] bg-[#FAF8F4] hover:bg-[#EFEAE0] disabled:opacity-40 disabled:cursor-not-allowed text-left cursor-pointer transition-colors"
+                      className="apple-glass-subtle px-2.5 py-2 rounded-xl border border-black/10 dark:border-white/15 hover:bg-white/80 dark:hover:bg-white/15 disabled:opacity-40 disabled:cursor-not-allowed text-left cursor-pointer transition-colors"
                     >
-                      <div className="flex items-center gap-1 text-xs font-semibold text-[#1A1D1B]">
+                      <div className="flex items-center gap-1 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
                         <Sparkles className="w-3.5 h-3.5 text-[#C89B3C] shrink-0" />
                         <span className="truncate">{t('開格', 'Reveal')}</span>
                       </div>
-                      <div className="text-[11px] text-[#5C605C] mt-0.5">
+                      <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1A6] mt-0.5">
                         {t('隨機翻1格', 'Auto 1 tile')}
                       </div>
                     </button>
                   </div>
 
                   {(patternUnlocked || unlockedClues.length > 0) && (
-                    <div className="pt-2.5 border-t border-[#EAE4D8] space-y-2">
+                    <div className="pt-2.5 border-t border-black/10 dark:border-white/10 space-y-2">
                       {patternUnlocked && (
-                        <div className="px-3 py-2 rounded-lg bg-[#FAF8F4] border border-[#E5DFD3]">
-                          <div className="text-[11px] text-[#5C605C] mb-0.5">
+                        <div className="apple-glass-subtle px-3 py-2 rounded-xl border border-black/8 dark:border-white/10">
+                          <div className="text-[11px] text-[#6E6E73] dark:text-[#A1A1A6] mb-0.5">
                             {t(
                               `字數結構（共 ${answerChars.filter((c) => c !== ' ').length} 字）`,
                               `Pattern (${answerChars.filter((c) => c !== ' ').length} chars)`
                             )}
                           </div>
-                          <div className="font-mono-num text-sm font-bold tracking-widest text-[#14452F]">
+                          <div className="font-mono-num text-sm font-bold tracking-widest text-[#14452F] dark:text-[#6EE7B7]">
                             {buildPatternHint(level.answer, revealedCharIndices)}
                           </div>
                         </div>
@@ -1700,9 +1831,9 @@ export function GamePlayView({
                       {unlockedClues.map((clue, idx) => (
                         <div
                           key={idx}
-                          className="px-3 py-2 rounded-lg bg-[#FAF8F4] border border-[#E5DFD3] text-xs text-[#2B2F3A] leading-relaxed"
+                          className="apple-glass-subtle px-3 py-2 rounded-xl border border-black/8 dark:border-white/10 text-xs text-[#1D1D1F] dark:text-[#F5F5F7] leading-relaxed"
                         >
-                          <span className="font-semibold text-[#B91C1C] mr-1">
+                          <span className="font-semibold text-[#B91C1C] dark:text-[#FF6961] mr-1">
                             {t(`線索 ${idx + 1}：`, `Clue ${idx + 1}:`)}
                           </span>
                           {clue}
@@ -1712,8 +1843,8 @@ export function GamePlayView({
                   )}
 
                   {status !== 'READY' && revealedCells.length > 0 && (
-                    <div className="pt-2.5 border-t border-[#EAE4D8]">
-                      <div className="flex items-center gap-1 text-xs text-[#5C605C] mb-1.5">
+                    <div className="pt-2.5 border-t border-black/10 dark:border-white/10">
+                      <div className="flex items-center gap-1 text-xs text-[#6E6E73] dark:text-[#A1A1A6] mb-1.5">
                         <Eye className="w-3.5 h-3.5" />
                         <span>{t('快速全幅放大已開格', 'Quick Zoom Revealed Tiles')}</span>
                       </div>
@@ -1725,7 +1856,7 @@ export function GamePlayView({
                               key={cellIdx}
                               type="button"
                               onClick={() => handleInspectCell(cellIdx)}
-                              className="px-2 py-0.5 rounded border border-[#DCD5C7] bg-[#FAF8F4] hover:bg-[#14452F] hover:text-white font-mono-num text-[11px] text-[#14452F] cursor-pointer transition-colors"
+                              className="apple-glass-subtle px-2 py-0.5 rounded-lg border border-black/10 dark:border-white/15 hover:bg-[#14452F] hover:text-white font-mono-num text-[11px] text-[#14452F] dark:text-[#6EE7B7] cursor-pointer transition-colors"
                             >
                               {getCellCoord(cellIdx, rules.gridSize)}
                             </button>
@@ -1765,6 +1896,8 @@ export function GamePlayView({
         <RoundSettlementModal
           results={sessionResults}
           teamMode={teamMode}
+          roundTargetImages={roundTargetImages}
+          onSaveRoundRecord={onSaveRoundRecord}
           onStartNewRound={handleStartNewRound}
           onClose={() => setShowSettlementModal(false)}
         />

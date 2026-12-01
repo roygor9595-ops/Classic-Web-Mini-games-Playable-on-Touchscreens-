@@ -135,21 +135,21 @@ export function TileZoomModal({
       role="dialog"
       aria-modal="true"
       aria-label={t(`全幅放大檢視格子 ${coord}`, `Full-view tile zoom ${coord}`)}
-      className="fixed inset-0 z-50 bg-[#081710]/94 backdrop-blur-sm flex flex-col p-2 sm:p-4 cursor-pointer"
+      className="fixed inset-0 z-50 bg-black/55 dark:bg-black/75 backdrop-blur-2xl flex flex-col p-2 sm:p-4 cursor-pointer"
       onClick={onClose}
     >
-      <div className="w-full h-full flex flex-col bg-[#0E261B] rounded-xl border border-[#2A5D44] shadow-2xl overflow-hidden">
+      <div className="w-full h-full flex flex-col rounded-3xl bg-[#1C1C1E]/75 backdrop-blur-2xl border border-white/20 shadow-2xl overflow-hidden">
         {/* Slim Single-Row Header & Controls Bar */}
         <div
           onClick={(e) => e.stopPropagation()}
-          className="px-4 py-2.5 border-b border-[#224C37] bg-[#0B1F16] flex flex-wrap items-center justify-between gap-3 shrink-0 cursor-default"
+          className="px-4 py-2.5 border-b border-white/15 bg-black/25 backdrop-blur-xl flex flex-wrap items-center justify-between gap-3 shrink-0 cursor-default"
         >
           <div className="flex items-center gap-3">
-            <h3 className="text-sm sm:text-base font-semibold text-[#FAF8F4]">
+            <h3 className="text-sm sm:text-base font-semibold text-white">
               {t('局部全幅放大 · 座標', 'Full-View Tile Zoom · Tile')}{' '}
               <span className="font-mono-num text-[#E5C77B]">{coord}</span>
             </h3>
-            <span className="hidden md:inline text-xs text-[#A3B8AE]">
+            <span className="hidden md:inline text-xs text-white/65">
               {t(
                 `點擊畫面任意處即可返回 · 第 ${row + 1} 列 第 ${col + 1} 欄`,
                 `Click anywhere to return · Row ${row + 1}, Col ${col + 1}`
@@ -159,16 +159,16 @@ export function TileZoomModal({
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Zoom Presets */}
-            <div className="flex items-center gap-1 p-1 bg-[#143526] rounded-lg border border-[#24543D]">
+            <div className="flex items-center gap-1 p-1 bg-white/10 rounded-xl border border-white/15">
               {ZOOM_PRESETS.map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setZoom(preset)}
-                  className={`px-2 py-1 text-xs font-mono-num font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-2 py-1 text-xs font-mono-num font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                     Math.abs(zoom - preset) < 0.15
                       ? 'bg-[#B91C1C] text-white'
-                      : 'text-[#D4E0DA] hover:text-white'
+                      : 'text-white/80 hover:text-white hover:bg-white/10'
                   }`}
                 >
                   {preset}×
@@ -181,7 +181,7 @@ export function TileZoomModal({
                 type="button"
                 onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(1))))}
                 aria-label={t('縮小', 'Zoom out')}
-                className="p-1.5 rounded-lg border border-[#24543D] bg-[#143526] text-[#E5DFD3] hover:text-white cursor-pointer"
+                className="p-1.5 rounded-xl border border-white/15 bg-white/10 text-white/85 hover:text-white hover:bg-white/20 cursor-pointer transition-colors"
               >
                 <ZoomOut className="w-4 h-4" />
               </button>
@@ -189,7 +189,7 @@ export function TileZoomModal({
                 type="button"
                 onClick={() => setZoom((z) => Math.min(5, Number((z + 0.5).toFixed(1))))}
                 aria-label={t('放大', 'Zoom in')}
-                className="p-1.5 rounded-lg border border-[#24543D] bg-[#143526] text-[#E5DFD3] hover:text-white cursor-pointer"
+                className="p-1.5 rounded-xl border border-white/15 bg-white/10 text-white/85 hover:text-white hover:bg-white/20 cursor-pointer transition-colors"
               >
                 <ZoomIn className="w-4 h-4" />
               </button>
@@ -201,25 +201,25 @@ export function TileZoomModal({
                 }}
                 aria-label={t('重設視角', 'Reset view')}
                 title={t('重設為整格全幅 (1×)', 'Reset to 1×')}
-                className="p-1.5 rounded-lg border border-[#24543D] bg-[#143526] text-[#E5DFD3] hover:text-white cursor-pointer"
+                className="p-1.5 rounded-xl border border-white/15 bg-white/10 text-white/85 hover:text-white hover:bg-white/20 cursor-pointer transition-colors"
               >
                 <RotateCcw className="w-4 h-4" />
               </button>
             </div>
 
             {sortedRevealed.length > 1 && (
-              <div className="flex items-center gap-1 pl-1 border-l border-[#224C37]">
+              <div className="flex items-center gap-1 pl-2 border-l border-white/15">
                 <button
                   type="button"
                   disabled={currentPos <= 0}
                   onClick={() => currentPos > 0 && onSelectCell(sortedRevealed[currentPos - 1])}
                   aria-label={t('上一已開格', 'Previous revealed tile')}
-                  className="px-2 py-1.5 text-xs rounded-lg border border-[#24543D] bg-[#143526] text-[#E5DFD3] hover:text-white disabled:opacity-35 cursor-pointer flex items-center gap-0.5"
+                  className="px-2 py-1.5 text-xs rounded-xl border border-white/15 bg-white/10 text-white/85 hover:text-white hover:bg-white/20 disabled:opacity-35 cursor-pointer flex items-center gap-0.5 transition-colors"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">{t('上一格', 'Prev')}</span>
                 </button>
-                <span className="text-xs font-mono-num text-[#A3B8AE] px-1">
+                <span className="text-xs font-mono-num text-white/70 px-1">
                   {currentPos + 1}/{sortedRevealed.length}
                 </span>
                 <button
@@ -231,7 +231,7 @@ export function TileZoomModal({
                     onSelectCell(sortedRevealed[currentPos + 1])
                   }
                   aria-label={t('下一已開格', 'Next revealed tile')}
-                  className="px-2 py-1.5 text-xs rounded-lg border border-[#24543D] bg-[#143526] text-[#E5DFD3] hover:text-white disabled:opacity-35 cursor-pointer flex items-center gap-0.5"
+                  className="px-2 py-1.5 text-xs rounded-xl border border-white/15 bg-white/10 text-white/85 hover:text-white hover:bg-white/20 disabled:opacity-35 cursor-pointer flex items-center gap-0.5 transition-colors"
                 >
                   <span className="hidden sm:inline">{t('下一格', 'Next')}</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -243,7 +243,7 @@ export function TileZoomModal({
               type="button"
               onClick={onClose}
               aria-label={t('返回盤面', 'Back to board')}
-              className="px-2.5 py-1.5 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-semibold cursor-pointer ml-1 flex items-center gap-1"
+              className="px-3 py-1.5 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-semibold cursor-pointer ml-1 flex items-center gap-1 transition-colors"
             >
               <X className="w-3.5 h-3.5" />
               <span>{t('返回', 'Back')}</span>
@@ -254,7 +254,7 @@ export function TileZoomModal({
         {/* Click-Anywhere-To-Return Maximized Stage */}
         <div
           onClick={onClose}
-          className="flex-1 min-h-0 w-full flex items-center justify-center p-2 sm:p-4 bg-[#081710] cursor-pointer"
+          className="flex-1 min-h-0 w-full flex items-center justify-center p-2 sm:p-4 bg-black/30 cursor-pointer"
         >
           <div
             ref={viewportRef}
@@ -268,7 +268,7 @@ export function TileZoomModal({
               aspectRatio: String(boardAspectRatio),
               maxWidth: `min(100%, calc((100vh - 110px) * ${boardAspectRatio}))`,
             }}
-            className={`relative w-full rounded-lg overflow-hidden border border-[#2A5D44] bg-[#0E261B] touch-none shadow-2xl ${
+            className={`relative w-full rounded-2xl overflow-hidden border border-white/20 bg-black/40 touch-none shadow-2xl ${
               zoom > 1
                 ? isDragging
                   ? 'cursor-grabbing'
@@ -287,7 +287,7 @@ export function TileZoomModal({
               panY={pan.y}
               fit={imageFit}
             />
-            <div className="absolute bottom-3 left-3 px-3 py-1.5 rounded-md bg-black/70 text-[#F6E6B8] border border-[#E5C77B]/30 font-mono-num text-xs flex items-center gap-1.5 pointer-events-none">
+            <div className="absolute bottom-3 left-3 px-3.5 py-1.5 rounded-full bg-black/55 backdrop-blur-xl text-[#F5F5F7] border border-white/20 font-mono-num text-xs flex items-center gap-1.5 pointer-events-none">
               <Move className="w-3.5 h-3.5 opacity-85" />
               <span>
                 {t(

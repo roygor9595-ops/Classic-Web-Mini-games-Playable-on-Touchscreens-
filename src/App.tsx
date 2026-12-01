@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FolderPlus, ImagePlus, RotateCcw, Upload } from 'lucide-react';
+import { FolderPlus, ImagePlus, Moon, RotateCcw, Sun, Upload } from 'lucide-react';
 import { CustomLevelStudio } from './components/CustomLevelStudio';
 import { GamePlayView } from './components/GamePlayView';
 import { Header } from './components/Header';
@@ -7,16 +7,19 @@ import { LevelCatalogView } from './components/LevelCatalogView';
 import { RulesAndHistoryView } from './components/RulesAndHistoryView';
 import { DEFAULT_RULE_OVERRIDE, DEFAULT_TEAM_MODE } from './data/defaultLevels';
 import { useLanguage } from './i18n/LanguageContext';
+import { useTheme } from './theme/ThemeContext';
 import type {
   AppView,
   PlayHistoryRecord,
   PuzzleLevel,
+  RoundArchiveRecord,
   RuleOverride,
   TeamModeState,
 } from './types/game';
 
 const STORAGE_CUSTOM_LEVELS = 'zoom_guess_custom_levels_v1';
 const STORAGE_HISTORY = 'zoom_guess_history_v1';
+const STORAGE_ROUND_RECORDS = 'zoom_guess_round_records_v1';
 const STORAGE_RULE_OVERRIDE = 'zoom_guess_rule_override_v1';
 const STORAGE_TEAM_MODE = 'zoom_guess_team_mode_v1';
 const STORAGE_USED_LEVELS = 'zoom_guess_used_levels_v1';
@@ -52,12 +55,16 @@ function loadInitialCustomLevels(): PuzzleLevel[] {
 
 export default function App() {
   const { lang, t } = useLanguage();
+  const { theme, isDark, setTheme } = useTheme();
   const [customLevels, setCustomLevels] = useState<PuzzleLevel[]>(loadInitialCustomLevels);
   const [usedLevelIds, setUsedLevelIds] = useState<string[]>(() =>
     loadFromStorage<string[]>(STORAGE_USED_LEVELS, [])
   );
   const [history, setHistory] = useState<PlayHistoryRecord[]>(() =>
     loadFromStorage<PlayHistoryRecord[]>(STORAGE_HISTORY, [])
+  );
+  const [roundRecords, setRoundRecords] = useState<RoundArchiveRecord[]>(() =>
+    loadFromStorage<RoundArchiveRecord[]>(STORAGE_ROUND_RECORDS, [])
   );
   const [ruleOverride, setRuleOverride] = useState<RuleOverride>(() => {
     const loaded = loadFromStorage<RuleOverride>(STORAGE_RULE_OVERRIDE, DEFAULT_RULE_OVERRIDE);
@@ -105,6 +112,14 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [history]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_ROUND_RECORDS, JSON.stringify(roundRecords));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [roundRecords]);
 
   useEffect(() => {
     try {
@@ -198,6 +213,24 @@ export default function App() {
     setHistory((prev) => [record, ...prev].slice(0, 80));
   }, []);
 
+  const handleSaveRoundRecord = useCallback((record: RoundArchiveRecord) => {
+    setRoundRecords((prev) => {
+      const exists = prev.some((r) => r.id === record.id);
+      if (exists) {
+        return prev.map((r) => (r.id === record.id ? record : r));
+      }
+      return [record, ...prev].slice(0, 100);
+    });
+  }, []);
+
+  const handleDeleteRoundRecord = useCallback((id: string) => {
+    setRoundRecords((prev) => prev.filter((r) => r.id !== id));
+  }, []);
+
+  const handleClearRoundRecords = useCallback(() => {
+    setRoundRecords([]);
+  }, []);
+
   const handleSaveCustomLevel = (level: PuzzleLevel, playImmediately: boolean) => {
     setCustomLevels((prev) => {
       const exists = prev.some((item) => item.id === level.id);
@@ -268,7 +301,14 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8F4] text-[#1A1D1B]">
+    <div className="relative min-h-screen flex flex-col bg-[#F5F5F7] dark:bg-[#000000] text-[#1D1D1F] dark:text-[#F5F5F7] transition-colors duration-200 overflow-x-hidden">
+      {/* Subtle Apple-style Ambient Mesh behind Frosted Glass */}
+      <div aria-hidden="true" className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
+        <div className="absolute -top-32 -left-24 w-[520px] h-[520px] rounded-full bg-[#14452F]/12 dark:bg-[#30D158]/14 blur-[110px]" />
+        <div className="absolute top-1/3 -right-24 w-[480px] h-[480px] rounded-full bg-[#B91C1C]/10 dark:bg-[#FF453A]/14 blur-[120px]" />
+        <div className="absolute -bottom-32 left-1/3 w-[560px] h-[420px] rounded-full bg-[#C89B3C]/12 dark:bg-[#0A84FF]/14 blur-[120px]" />
+      </div>
+
       <Header
         activeView={activeView}
         onNavigate={handleNavigate}
@@ -290,20 +330,55 @@ export default function App() {
               onMarkLevelUsed={handleMarkLevelUsed}
               onOpenRules={() => setActiveView('RULES_HISTORY')}
               onRecordHistory={handleRecordHistory}
+              onSaveRoundRecord={handleSaveRoundRecord}
             />
           ) : (
-            <div className="max-w-[820px] mx-auto px-4 sm:px-6 py-16">
-              <div className="bg-white rounded-2xl border border-[#E5DFD3] p-8 sm:p-12 text-center space-y-6 shadow-xs">
-                <div className="w-14 h-14 mx-auto rounded-2xl bg-[#14452F] text-[#E5C77B] flex items-center justify-center">
+            <div className="max-w-[840px] mx-auto px-4 sm:px-6 py-12 sm:py-16">
+              <div className="apple-glass rounded-3xl border p-8 sm:p-12 text-center space-y-6">
+                {/* Start Page Light / Dark Theme Switcher */}
+                <div className="flex justify-center">
+                  <div
+                    role="group"
+                    aria-label={t('切換介面主題', 'Switch theme')}
+                    className="inline-flex items-center gap-1 p-1 rounded-2xl border border-black/10 dark:border-white/15 bg-white/60 dark:bg-white/10 backdrop-blur-xl"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setTheme('light')}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all ${
+                        theme === 'light'
+                          ? 'bg-white text-[#1D1D1F] shadow-sm'
+                          : 'text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white'
+                      }`}
+                    >
+                      <Sun className="w-3.5 h-3.5 text-[#D97706]" />
+                      {t('亮色毛玻璃', 'Light Glass')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTheme('dark')}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all ${
+                        isDark
+                          ? 'bg-[#2C2C2E] text-white shadow-sm border border-white/15'
+                          : 'text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white'
+                      }`}
+                    >
+                      <Moon className="w-3.5 h-3.5 text-[#64D2FF]" />
+                      {t('暗黑毛玻璃', 'Dark Glass')}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="w-16 h-16 mx-auto rounded-2xl bg-[#14452F]/90 dark:bg-[#2C2C2E]/90 border border-white/25 text-[#E5C77B] flex items-center justify-center shadow-lg">
                   <ImagePlus className="w-7 h-7" />
                 </div>
                 <div className="space-y-2 max-w-lg mx-auto">
-                  <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#14452F]">
+                  <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#1D1D1F] dark:text-[#F5F5F7]">
                     {allLevels.length > 0
                       ? t('已導入的圖片皆已使用完畢', 'All Imported Images Have Been Used')
                       : t('請先導入您的猜圖題目', 'Import Your Puzzle Images to Begin')}
                   </h1>
-                  <p className="text-sm text-[#5C605C] leading-relaxed">
+                  <p className="text-sm text-[#6E6E73] dark:text-[#A1A1A6] leading-relaxed">
                     {allLevels.length > 0
                       ? lang === 'en'
                         ? `All ${allLevels.length} used images from this session are hidden to prevent repeats. Batch-import new images or choose used ones to reuse from the catalog.`
@@ -319,7 +394,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => openStudio('batch', null)}
-                    className="px-6 py-3 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors"
+                    className="px-6 py-3 rounded-2xl bg-[#B91C1C] dark:bg-[#FF453A] hover:bg-[#991B1B] dark:hover:bg-[#FF3B30] text-white text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors shadow-md"
                   >
                     <FolderPlus className="w-4 h-4" />
                     {t('批量導入圖片 / PDF', 'Batch Import Images / PDF')}
@@ -329,7 +404,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setActiveView('CATALOG')}
-                        className="px-5 py-3 rounded-xl border border-[#14452F] text-[#14452F] hover:bg-[#FAF8F4] text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors"
+                        className="px-5 py-3 rounded-2xl border border-black/12 dark:border-white/15 bg-white/65 dark:bg-white/10 hover:bg-white/90 dark:hover:bg-white/20 text-[#1D1D1F] dark:text-[#F5F5F7] text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors backdrop-blur-xl"
                       >
                         <RotateCcw className="w-4 h-4" />
                         {t(
@@ -340,7 +415,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={handleResetUsedLevels}
-                        className="px-4 py-3 rounded-xl border border-[#DCD8CE] text-[#5C605C] hover:text-[#14452F] hover:bg-[#FAF8F4] text-sm font-medium cursor-pointer transition-colors"
+                        className="px-4 py-3 rounded-2xl border border-black/10 dark:border-white/15 bg-white/45 dark:bg-white/5 text-[#6E6E73] dark:text-[#A1A1A6] hover:text-[#1D1D1F] dark:hover:text-white text-sm font-medium cursor-pointer transition-colors backdrop-blur-xl"
                       >
                         {t('全部重新顯示', 'Show All Again')}
                       </button>
@@ -349,7 +424,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => openStudio('single', null)}
-                      className="px-5 py-3 rounded-xl border border-[#14452F] text-[#14452F] hover:bg-[#FAF8F4] text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors"
+                      className="px-5 py-3 rounded-2xl border border-black/12 dark:border-white/15 bg-white/65 dark:bg-white/10 hover:bg-white/90 dark:hover:bg-white/20 text-[#1D1D1F] dark:text-[#F5F5F7] text-sm font-semibold flex items-center gap-2 cursor-pointer transition-colors backdrop-blur-xl"
                     >
                       <Upload className="w-4 h-4" />
                       {t('單題精細製作', 'Create Single Puzzle')}
@@ -399,15 +474,18 @@ export default function App() {
             ruleOverride={ruleOverride}
             teamMode={teamMode}
             history={history}
+            roundRecords={roundRecords}
             onChangeRuleOverride={setRuleOverride}
             onChangeTeamMode={setTeamMode}
             onClearHistory={() => setHistory([])}
+            onDeleteRoundRecord={handleDeleteRoundRecord}
+            onClearRoundRecords={handleClearRoundRecords}
             onBackToPlay={() => handleNavigate('PLAY')}
           />
         )}
       </main>
 
-      <footer className="border-t border-[#E5DFD3] py-4 px-6 text-center text-xs text-[#5C605C]">
+      <footer className="apple-glass border-t border-black/8 dark:border-white/10 py-4 px-6 text-center text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
         {t(
           '聖誕微距猜圖室 · 自訂匯入與批量製題 · 支援原圖比例顯示、最高 7×7 網格與分隊計分',
           'Christmas Macro Guess · Custom & Batch Import · Original Aspect Ratio, Up to 7×7 Grid & Team Scoring'

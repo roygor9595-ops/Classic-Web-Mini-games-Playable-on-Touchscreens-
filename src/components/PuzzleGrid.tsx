@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Eye, ImageOff, Play, ZoomIn } from 'lucide-react';
+import { Clock, Eye, ImageOff, Moon, Play, Sun, ZoomIn } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useTheme } from '../theme/ThemeContext';
 import type { GameStatus, GridSize, ImageFitMode } from '../types/game';
 import { TileImageSlice } from './TileImageSlice';
 
@@ -17,6 +18,7 @@ interface PuzzleGridProps {
   imageFit: ImageFitMode;
   boardAspectRatio?: number;
   title: string;
+  answer?: string;
   gridSize: GridSize;
   revealedCells: number[];
   cellMacroZoom: number;
@@ -27,6 +29,9 @@ interface PuzzleGridProps {
   isFullscreen?: boolean;
   sessionMaxReveals?: number | null;
   onChangeMaxReveals?: (value: number | null) => void;
+  roundTargetImages?: number | null;
+  onChangeRoundTargetImages?: (value: number | null) => void;
+  intervalPrompt?: { key: number; seconds: number } | null;
   onStartPlay: () => void;
   onRevealCell: (index: number) => void;
   onInspectCell: (index: number) => void;
@@ -54,6 +59,7 @@ export function PuzzleGrid({
   imageFit,
   boardAspectRatio = 16 / 9,
   title,
+  answer,
   gridSize,
   revealedCells,
   cellMacroZoom,
@@ -64,15 +70,20 @@ export function PuzzleGrid({
   isFullscreen = false,
   sessionMaxReveals = null,
   onChangeMaxReveals,
+  roundTargetImages = null,
+  onChangeRoundTargetImages,
+  intervalPrompt = null,
   onStartPlay,
   onRevealCell,
   onInspectCell,
 }: PuzzleGridProps) {
   const { lang, t } = useLanguage();
+  const { theme, isDark, setTheme } = useTheme();
   const [showGridOverlayOnEnd, setShowGridOverlayOnEnd] = useState(false);
   const [fullImgError, setFullImgError] = useState(false);
   const totalCells = gridSize * gridSize;
   const isRoundFinished = status === 'WON' || status === 'LOST';
+  const displayAnswer = (answer || title).trim();
 
   const heightBudgetOffset = isFullscreen ? 132 : 235;
   const wrapperStyle: React.CSSProperties = {
@@ -137,7 +148,32 @@ export function PuzzleGrid({
             </div>
           )}
 
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-4 flex items-center justify-between gap-3">
+          {/* Centered Enlarged Answer Reveal on WIN */}
+          {status === 'WON' && displayAnswer && (
+            <div className="absolute inset-0 pointer-events-none flex items-center justify-center p-4 sm:p-8 z-10">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.86, y: 10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                className="max-w-[90%] rounded-3xl bg-black/55 backdrop-blur-2xl backdrop-saturate-150 border border-white/25 px-6 py-4 sm:px-10 sm:py-6 text-center shadow-[0_24px_60px_rgba(0,0,0,0.45)] space-y-1.5"
+              >
+                <div className="text-xs sm:text-sm font-semibold tracking-wide text-[#E5C77B]">
+                  {t('答對了 · 正確答案', 'Correct · Answer')}
+                </div>
+                <div
+                  className={`font-display font-bold text-[#FAF8F4] tracking-tight leading-tight break-words text-balance ${
+                    isFullscreen
+                      ? 'text-4xl sm:text-6xl lg:text-7xl'
+                      : 'text-3xl sm:text-5xl lg:text-6xl'
+                  }`}
+                >
+                  {displayAnswer}
+                </div>
+              </motion.div>
+            </div>
+          )}
+
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent p-4 flex items-center justify-between gap-3 z-20">
             <span className="text-xs font-medium text-white/95">
               {t('完整聖誕影像揭曉', 'Full Image Revealed')}
             </span>
@@ -159,10 +195,10 @@ export function PuzzleGrid({
     <div className="relative mx-auto" style={wrapperStyle}>
       <div
         style={stageStyle}
-        className="relative w-full rounded-xl overflow-hidden bg-[#0F2B1E] border border-[#24563E] p-1.5 shadow-md"
+        className="relative w-full rounded-xl overflow-hidden bg-[#0F2B1E] shadow-md"
       >
         <div
-          className={`w-full h-full grid ${gridSize >= 6 ? 'gap-1' : 'gap-1.5'}`}
+          className="w-full h-full grid gap-0"
           style={{
             gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
             gridTemplateRows: `repeat(${gridSize}, minmax(0, 1fr))`,
@@ -183,8 +219,8 @@ export function PuzzleGrid({
                 <div key={idx} className="relative w-full h-full">
                   <motion.button
                     type="button"
-                    initial={isLatest ? { scale: 0.9, opacity: 0.3 } : false}
-                    animate={{ scale: 1, opacity: 1 }}
+                    initial={isLatest ? { opacity: 0.35 } : false}
+                    animate={{ opacity: 1 }}
                     transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
                     onClick={() => onInspectCell(idx)}
                     aria-label={t(
@@ -192,9 +228,9 @@ export function PuzzleGrid({
                       `Zoom tile row ${row + 1} col ${col + 1} (${coord})`
                     )}
                     title={t('點擊全幅放大檢視此格', 'Click to inspect this tile full-screen')}
-                    className={`group relative w-full h-full rounded-[5px] overflow-hidden cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E5C77B] transition-transform duration-150 active:scale-[0.98] ${
-                      isLatest ? 'ring-2 ring-[#E5C77B]' : ''
-                    } ${isRoundFinished && !isPlayerOpened ? 'opacity-55' : ''}`}
+                    className={`group relative block w-full h-full rounded-none border-0 overflow-hidden cursor-zoom-in focus-visible:outline-none ${
+                      isRoundFinished && !isPlayerOpened ? 'opacity-55' : ''
+                    }`}
                   >
                     <TileImageSlice
                       src={imageUrl}
@@ -243,7 +279,7 @@ export function PuzzleGrid({
               );
             }
 
-            // Pure solid color covered tile — NO text, NO numbers, NO icons
+            // Pure solid color covered tile — NO text, NO numbers, NO icons, NO borders, NO gaps
             return (
               <button
                 key={idx}
@@ -255,58 +291,159 @@ export function PuzzleGrid({
                     ? t(`翻開格子 ${coord}`, `Reveal tile ${coord}`)
                     : t('已達翻格上限', 'Reveal limit reached')
                 }
-                className={`relative w-full h-full rounded-[5px] border transition-colors duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E5C77B] ${
+                className={`relative block w-full h-full rounded-none border-0 transition-colors duration-150 select-none focus-visible:outline-none ${
                   canRevealMore
-                    ? 'bg-[#17402D] hover:bg-[#1F543B] border-[#265B41] hover:border-[#E5C77B]/75 cursor-pointer active:scale-[0.97]'
-                    : 'bg-[#123022] border-[#1B3F2E] cursor-not-allowed'
+                    ? 'bg-[#17402D] hover:bg-[#20573D] cursor-pointer'
+                    : 'bg-[#17402D] cursor-not-allowed'
                 }`}
               />
             );
           })}
         </div>
 
+        {/* Simple Every-30-Seconds Elapsed Time Reminder & Pulse Effect */}
+        <AnimatePresence>
+          {status === 'PLAYING' && intervalPrompt && (
+            <>
+              <motion.div
+                key={`halo-${intervalPrompt.key}`}
+                initial={{ opacity: 0.85, scale: 0.99 }}
+                animate={{ opacity: 0, scale: 1.008 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
+                className="pointer-events-none absolute inset-0 rounded-2xl ring-3 ring-inset ring-white/65 shadow-[inset_0_0_32px_rgba(255,255,255,0.35)] z-20"
+              />
+              <div className="pointer-events-none absolute inset-x-0 top-3 px-3 flex justify-center z-30">
+                <motion.div
+                  key={`banner-${intervalPrompt.key}`}
+                  initial={{ opacity: 0, y: -14, scale: 0.92 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  className="apple-glass rounded-2xl border px-4 py-2 shadow-xl flex items-center gap-2 text-[#1D1D1F] dark:text-[#F5F5F7]"
+                >
+                  <Clock className="w-4 h-4 text-[#B91C1C] dark:text-[#FF453A] shrink-0" />
+                  <span className="text-xs sm:text-sm font-semibold font-mono-num whitespace-nowrap">
+                    {t(
+                      `已經過 ${intervalPrompt.seconds} 秒`,
+                      `${intervalPrompt.seconds}s Elapsed`
+                    )}
+                  </span>
+                </motion.div>
+              </div>
+            </>
+          )}
+        </AnimatePresence>
+
         {status === 'READY' && (
-          <div className="absolute inset-0 bg-[#0B2016]/72 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center gap-4">
+          <div className="absolute inset-0 bg-black/48 backdrop-blur-2xl flex flex-col items-center justify-center p-6 text-center gap-4">
+            {/* Start Overlay Theme Switcher (Light / Dark) */}
+            <div
+              role="group"
+              aria-label={t('切換亮暗主題', 'Switch Light / Dark theme')}
+              className="inline-flex items-center gap-1 p-1 rounded-2xl bg-white/12 backdrop-blur-xl border border-white/20"
+            >
+              <button
+                type="button"
+                onClick={() => setTheme('light')}
+                className={`px-3 py-1 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all ${
+                  theme === 'light'
+                    ? 'bg-white text-[#1D1D1F] shadow-sm'
+                    : 'text-white/75 hover:text-white'
+                }`}
+              >
+                <Sun className="w-3.5 h-3.5 text-[#D97706]" />
+                {t('亮色主題', 'Light')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTheme('dark')}
+                className={`px-3 py-1 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-all ${
+                  isDark
+                    ? 'bg-[#2C2C2E] text-white shadow-sm border border-white/15'
+                    : 'text-white/75 hover:text-white'
+                }`}
+              >
+                <Moon className="w-3.5 h-3.5 text-[#64D2FF]" />
+                {t('暗黑主題', 'Dark')}
+              </button>
+            </div>
+
             <div className="space-y-1.5 max-w-md">
               <div className="font-display text-2xl sm:text-3xl font-bold text-[#FAF8F4]">
                 {t('猜圖挑戰準備就緒', 'Ready to Guess')}
               </div>
-              <p className="text-xs sm:text-sm text-[#E5DFD3]">
+              <p className="text-xs sm:text-sm text-white/80">
                 {lang === 'en'
                   ? `${gridSize}×${gridSize} grid is ready — press "Start Game" to begin timer and reveal tiles`
                   : `${gridSize}×${gridSize} 聖誕猜圖板已就緒，按下「開始遊玩」即啟動計時並揭開起始格`}
               </p>
             </div>
 
-            {onChangeMaxReveals && (
-              <div className="flex items-center gap-2 bg-[#0F2B1E]/90 border border-[#2A5D44] rounded-lg px-3 py-1.5 text-xs text-[#FAF8F4]">
-                <label htmlFor="pregame-max-reveals" className="text-[#C9D6CF] whitespace-nowrap">
-                  {t('本局可翻格次數：', 'Max Reveals:')}
-                </label>
-                <select
-                  id="pregame-max-reveals"
-                  value={sessionMaxReveals === null ? 'unlimited' : String(sessionMaxReveals)}
-                  onChange={(e) =>
-                    onChangeMaxReveals(
-                      e.target.value === 'unlimited' ? null : Number(e.target.value)
-                    )
-                  }
-                  className="bg-[#17402D] border border-[#2E6B4D] text-[#E5C77B] font-mono-num font-semibold rounded px-2 py-1 cursor-pointer focus:outline-none"
-                >
-                  <option value="unlimited">{t('無限', 'Unlimited')}</option>
-                  {[4, 6, 8, 10, 12, 16, 20, 25, 30].map((n) => (
-                    <option key={n} value={n}>
-                      {t(`最多 ${n} 格`, `Up to ${n}`)}
-                    </option>
-                  ))}
-                </select>
+            {(onChangeMaxReveals || onChangeRoundTargetImages) && (
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {onChangeRoundTargetImages && (
+                  <div className="flex items-center gap-2 bg-white/15 backdrop-blur-xl border border-white/25 rounded-xl px-3 py-1.5 text-xs text-white">
+                    <label htmlFor="pregame-round-size" className="text-white/80 whitespace-nowrap">
+                      {t('每回合張數：', 'Images / Round:')}
+                    </label>
+                    <select
+                      id="pregame-round-size"
+                      value={roundTargetImages === null ? 'unlimited' : String(roundTargetImages)}
+                      onChange={(e) =>
+                        onChangeRoundTargetImages(
+                          e.target.value === 'unlimited' ? null : Number(e.target.value)
+                        )
+                      }
+                      className="bg-black/45 border border-white/20 text-[#E5C77B] font-mono-num font-semibold rounded-lg px-2 py-1 cursor-pointer focus:outline-none"
+                    >
+                      <option value="unlimited">{t('不限（手動結束）', 'Unlimited')}</option>
+                      {Array.from(
+                        new Set(
+                          [1, 2, 3, 5, 8, 10, 12, 15, 20, ...(roundTargetImages ? [roundTargetImages] : [])].sort(
+                            (a, b) => a - b
+                          )
+                        )
+                      ).map((n) => (
+                        <option key={n} value={n}>
+                          {t(`${n} 張`, `${n} images`)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {onChangeMaxReveals && (
+                  <div className="flex items-center gap-2 bg-white/15 backdrop-blur-xl border border-white/25 rounded-xl px-3 py-1.5 text-xs text-white">
+                    <label htmlFor="pregame-max-reveals" className="text-white/80 whitespace-nowrap">
+                      {t('本局可翻格次數：', 'Max Reveals:')}
+                    </label>
+                    <select
+                      id="pregame-max-reveals"
+                      value={sessionMaxReveals === null ? 'unlimited' : String(sessionMaxReveals)}
+                      onChange={(e) =>
+                        onChangeMaxReveals(
+                          e.target.value === 'unlimited' ? null : Number(e.target.value)
+                        )
+                      }
+                      className="bg-black/45 border border-white/20 text-[#E5C77B] font-mono-num font-semibold rounded-lg px-2 py-1 cursor-pointer focus:outline-none"
+                    >
+                      <option value="unlimited">{t('無限', 'Unlimited')}</option>
+                      {[4, 6, 8, 10, 12, 16, 20, 25, 30].map((n) => (
+                        <option key={n} value={n}>
+                          {t(`最多 ${n} 格`, `Up to ${n}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </div>
             )}
 
             <button
               type="button"
               onClick={onStartPlay}
-              className="px-7 py-3 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-sm sm:text-base font-semibold shadow-lg border border-[#E5C77B]/35 flex items-center gap-2 cursor-pointer transition-transform active:scale-[0.98]"
+              className="px-7 py-3 rounded-2xl bg-[#B91C1C]/95 hover:bg-[#991B1B] text-white text-sm sm:text-base font-semibold shadow-xl border border-white/25 flex items-center gap-2 cursor-pointer transition-transform active:scale-[0.98]"
             >
               <Play className="w-4 h-4 fill-current" />
               {t('開始遊玩', 'Start Game')}
